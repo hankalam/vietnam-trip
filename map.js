@@ -8,7 +8,10 @@ function straightKm(a, b) {
   return Math.hypot(x, y) * 6371;
 }
 // 두 장소 사이 이동. 걷는 속도는 부모님 걸음에 맞춰 시속 3km로 잡는다.
+const GATE = { vinHarbour: 'vinwonders' }; // 섬 안의 장소는 육지 케이블카 탑승장까지로 계산한다
+const gate = (p) => GATE[p?.id] ? { id: GATE[p.id] } : p;
 export function legBetween(a, b) {
+  a = gate(a); b = gate(b);
   const ca = coordOf(a), cb = coordOf(b);
   if (!ca || !cb || straightKm(ca, cb) < 0.06) return null;
   let km = straightKm(ca, cb) * 1.35, min = Math.max(3, Math.round(km / 25 * 60));

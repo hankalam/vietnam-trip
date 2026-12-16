@@ -1,6 +1,6 @@
 // 추천 장소. 좌표와 이동 시간은 geo.js에 있다.
 // 영업시간은 공개 지도나 안내 글에서 확인된 것만 적었다. 비어 있으면 확인하지 못한 것이다.
-export const PLACE_CATS = { sight: '볼거리', food: '식당', cafe: '카페', spa: '마사지·온천', shop: '쇼핑', stay: '숙소' };
+export const PLACE_CATS = { sight: '볼거리', park: '테마파크', food: '식당', cafe: '카페', spa: '마사지·온천', shop: '쇼핑', stay: '숙소' };
 export const AREAS = { dn: '다낭', ha: '호이안', nt: '나트랑' };
 const M1 = '2026 미쉐린 빕구르망', M2 = '2026 미쉐린 선정';
 
@@ -9,7 +9,7 @@ export const PLACES = {
   dnChurch: { area: 'dn', cat: 'sight', ko: '다낭 대성당', vi: 'Nhà thờ Chính tòa Đà Nẵng', addr: '156 Trần Phú, Hải Châu, Đà Nẵng', desc: '분홍색 성당. 한시장에서 걸어서 갈 수 있습니다.', tip: '미사 시간에는 내부 관람이 제한될 수 있습니다. 밖에서 사진만 찍어도 충분합니다.' },
   linhUng: { area: 'dn', cat: 'sight', ko: '린응사 해수관음상', vi: 'Chùa Linh Ứng', addr: 'Bán đảo Sơn Trà, Đà Nẵng', desc: '바다를 내려다보는 큰 관음상과 절. 해안 전망이 좋습니다.', tip: '돌아올 차가 잘 안 잡힐 수 있으니 기사에게 대기를 부탁하세요.' },
   dragon: { area: 'dn', cat: 'sight', ko: '용다리', vi: 'Cầu Rồng', addr: 'Đà Nẵng', desc: '보통 금·토·일 밤 9시에 불과 물을 뿜습니다.', tip: '용머리 쪽 강변이 잘 보이지만 물이 튑니다. 당일 운영은 숙소에 확인하세요.' },
-  bana: { area: 'dn', cat: 'sight', ko: '바나힐', vi: 'Sun World Bà Nà Hills', addr: 'Hòa Vang, Đà Nẵng', hours: '08:00~22:00', price: '외국인 성인 100만 동 (2026년 1월 안내)', desc: '케이블카, 골든브리지, 프랑스 마을.', tip: '산 위는 쌀쌀합니다. 겉옷과 얇은 우비가 필요합니다.' },
+  bana: { area: 'dn', cat: 'park', ko: '바나힐', vi: 'Sun World Bà Nà Hills', addr: 'Hòa Vang, Đà Nẵng', hours: '08:00~22:00', price: '외국인 성인 100만 동, 5명 약 500만 동 (2026년 1월 안내, 경로 할인은 미확인)', desc: '케이블카, 골든브리지, 프랑스 마을.', tip: '산 위는 쌀쌀합니다. 겉옷과 얇은 우비가 필요합니다.' },
   marble: { area: 'dn', cat: 'sight', ko: '오행산', vi: 'Danh thắng Ngũ Hành Sơn', addr: '81 Huyền Trân Công Chúa, Ngũ Hành Sơn, Đà Nẵng', hours: '07:00~17:00', price: '4만 동, 엘리베이터 별도 (2026년 1월 안내)', desc: '대리석 산속의 동굴과 절, 바다 전망.', tip: '엘리베이터로 올라가세요. 위에도 돌계단이 있어 비 오는 날은 피하는 편이 낫습니다.' },
   cham: { area: 'dn', cat: 'sight', ko: '참 조각 박물관', vi: 'Bảo tàng Điêu khắc Chăm', addr: 'Số 2 đường 2 Tháng 9, Hải Châu, Đà Nẵng', hours: '07:30~17:00', price: '6만 동 (2026년 1월 안내)', desc: '참파 왕국의 돌조각 전시. 비 오는 날 대안으로 좋습니다.', tip: '규모가 크지 않아 1시간이면 충분합니다.' },
   myKhe: { area: 'dn', cat: 'sight', ko: '미케비치', vi: 'Bãi biển Mỹ Khê', addr: 'Võ Nguyên Giáp, Sơn Trà, Đà Nẵng', desc: '길게 뻗은 모래 해변. 아침 산책에 좋습니다.', tip: '1월에는 파도와 물살이 센 날이 많습니다. 수영보다 산책을 권합니다.' },
@@ -37,7 +37,7 @@ export const PLACES = {
   novotelDn: { area: 'dn', cat: 'stay', ko: '노보텔 다낭', vi: 'Novotel Danang Premier Han River', addr: '36 Bạch Đằng, Hải Châu, Đà Nẵng', desc: '한강 전망의 시내 호텔.', tip: '해변은 멀지만 한시장과 강변이 가깝습니다.' },
 
   // ---------- 호이안 ----------
-  hoian: { area: 'ha', cat: 'sight', ko: '내원교(일본교)', vi: 'Chùa Cầu', addr: 'Phố cổ Hội An', hours: '구시가 유적 08:00~17:00', price: '구시가 입장권 12만 동', desc: '호이안을 상징하는 지붕 있는 다리.', tip: '입장권으로 유적을 골라 들어갑니다. 바닥이 고르지 않으니 편한 신발로.' },
+  hoian: { area: 'ha', cat: 'sight', ko: '내원교(일본교)', vi: 'Chùa Cầu', addr: 'Phố cổ Hội An', hours: '구시가 유적 08:00~17:00', price: '구시가 입장권 12만 동, 5명 60만 동', desc: '호이안을 상징하는 지붕 있는 다리.', tip: '입장권으로 유적을 골라 들어갑니다. 바닥이 고르지 않으니 편한 신발로.' },
   phucKien: { area: 'ha', cat: 'sight', ko: '복건회관', vi: 'Hội quán Phúc Kiến', addr: '46 Trần Phú, Hội An', hours: '구시가 유적 08:00~17:00', price: '구시가 입장권 사용', desc: '화려한 문과 향이 걸린 중국식 회관.', tip: '문 닫기 전에 먼저 들르세요. 앉아 쉴 자리가 있습니다.' },
   phungHung: { area: 'ha', cat: 'sight', ko: '풍흥 고가', vi: 'Nhà cổ Phùng Hưng', addr: '4 Nguyễn Thị Minh Khai, Hội An', hours: '구시가 유적 08:00~17:00', desc: '내원교 옆 오래된 상인의 집.', tip: '다리와 붙어 있어 많이 걷지 않습니다.' },
   boat: { area: 'ha', cat: 'sight', ko: '투본강 등불 배', vi: 'Cầu An Hội', addr: 'Bạch Đằng, Hội An', desc: '해가 진 뒤 작은 배를 타고 등불을 봅니다.', tip: '타기 전에 인원과 총액을 확인하세요. 오르내릴 때 부모님 손을 잡아드리세요.' },
@@ -60,7 +60,10 @@ export const PLACES = {
   longson: { area: 'nt', cat: 'sight', ko: '롱선사', vi: 'Chùa Long Sơn', addr: '22 đường 23 Tháng 10, Nha Trang', desc: '산 위의 흰 불상이 있는 절.', tip: '불상까지는 계단이 많습니다. 아래 법당만 봐도 괜찮습니다.' },
   promenade: { area: 'nt', cat: 'sight', ko: '침향탑과 해변 산책로', vi: 'Tháp Trầm Hương', addr: 'Trần Phú, Nha Trang', desc: '나트랑 해변 가운데의 연꽃 모양 탑.', tip: '평지이고 벤치가 있어 저녁 산책에 좋습니다.' },
   honchong: { area: 'nt', cat: 'sight', ko: '혼쫑곶', vi: 'Hòn Chồng', addr: 'Phạm Văn Đồng, Nha Trang', desc: '큰 바위와 바다 전망.', tip: '바위 위는 미끄럽습니다. 위쪽에서 보기만 해도 좋습니다.' },
-  vinwonders: { area: 'nt', cat: 'sight', ko: '빈원더스', vi: 'VinWonders Nha Trang', addr: 'Bến cáp treo Vinpearl, Trần Phú, Nha Trang', hours: '대략 09:00~20:00, 당일 확인', price: '성인 105만 동, 60세 이상 80만 동 (2026년 안내)', desc: '케이블카로 가는 섬 놀이공원. 정원과 아쿠아리움이 있습니다.', tip: '60세 이상 부모님은 여권을 챙겨 할인을 확인하세요. 바람이 강하면 케이블카가 멈출 수 있습니다.' },
+  vinwonders: { area: 'nt', cat: 'park', ko: '빈원더스', vi: 'VinWonders Nha Trang', addr: 'Bến cáp treo Vinpearl, Trần Phú, Nha Trang', hours: '09:00~20:00 안내가 많음. 동물원은 17:30까지', price: '성인 105만 동, 60세 이상 80만 동. 우리 5명 450만 동 (케이블카 포함)', shows: '물고기 먹이주기 10:00, 새 쇼 11:00, 인어쇼 11:30, 타타쇼 저녁. 안내마다 시각이 달라 당일 확인', desc: '나트랑 대표 테마파크. 케이블카, 아쿠아리움, 동물원, 정원, 놀이기구, 워터파크.', tip: '60세 이상 세 분은 여권을 꼭 챙기세요. 부지가 넓으니 시원한 아쿠아리움과 공연 위주로 보고, 놀이기구는 40대 두 분만 타는 방법도 좋습니다. 12~15시는 더우니 쉬세요.' },
+  vinHarbour: { area: 'nt', cat: 'park', ko: '빈펄 하버', vi: 'Vinpearl Harbour Nha Trang', addr: 'Đảo Hòn Tre, Nha Trang', price: '거리 입장은 무료, 케이블카 왕복 20만 동 안내 (표 종류별로 달라 확인 필요)', shows: '저녁 스턴트쇼 20:15 무렵', desc: '빈원더스 옆의 유럽풍 거리. 식당, 상점, 거리 공연.', tip: '놀이기구가 부담스러우면 이곳에서 바다를 보며 저녁만 먹고 와도 됩니다. 돌아오는 케이블카 막차를 확인하세요.' },
+  yangBay: { area: 'nt', cat: 'park', ko: '양베이 생태공원', vi: 'Công viên du lịch Yang Bay', addr: 'Khánh Vĩnh, Khánh Hòa', hours: '07:30~17:00', price: '현장 20만 동, 5명 100만 동. 온라인 17만 동 (2026년 10월 안내)', desc: '폭포와 온천, 작은 동물원, 전통 공연이 있는 자연 공원.', tip: '구역 사이는 전동카트로 다니고 요금도 입장권에 포함된다고 합니다. 놀이기구보다 자연을 좋아하시면 좋습니다. 시내에서 약 1시간이고, 비가 많이 온 뒤에는 운영 여부를 전화로 확인하세요(0813 446 222).' },
+  alma: { area: 'nt', cat: 'park', ko: '알마 워터파크(깜란)', vi: 'Alma Resort Cam Ranh', addr: 'Nguyễn Tất Thành, Cam Lâm, Khánh Hòa', hours: '워터파크 10:00~18:00', price: '하루 이용권 성인 95만 동, 5명 475만 동', desc: '리조트 안의 워터파크와 수영장, 해변. 점심이나 식사 금액이 포함됩니다.', tip: '공항 가는 방향입니다. 부모님은 수영장에서 쉬고 나머지는 워터파크를 즐길 수 있습니다. 1월은 물이 차게 느껴질 수 있고 비바람이 불면 닫습니다. 전화 예약이 필요합니다(+84 258 399 1666).' },
   oceanMuseum: { area: 'nt', cat: 'sight', ko: '해양학 박물관', vi: 'Bảo tàng Hải dương học', addr: '1 Cầu Đá, Nha Trang', hours: '06:00~18:00', desc: '물고기와 고래 뼈 전시. 비 오는 날 대안.', tip: '빈원더스가 쉬는 날 대신 가기 좋습니다.' },
   iresort: { area: 'nt', cat: 'spa', ko: '아이리조트 머드온천', vi: 'I-Resort Nha Trang', addr: 'Xuân Ngọc, Vĩnh Ngọc, Nha Trang', hours: '08:00~18:00', desc: '머드탕과 온천 수영장.', tip: '수영복 준비. 고혈압이나 심장질환이 있으면 먼저 의사와 상의하세요.' },
   thapBa: { area: 'nt', cat: 'spa', ko: '탑바 온천', vi: 'Suối khoáng nóng Tháp Bà', addr: '438 Ngô Đến, Nha Trang', hours: '07:00~17:00 전후', desc: '오래된 머드온천. 아이리조트보다 저렴한 편.', tip: '공용탕과 개별탕 가격이 다릅니다.' },
