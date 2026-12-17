@@ -378,6 +378,13 @@ function render(top = false) {
   if (top) { $('#view').scrollTop = 0; $('#view').focus({ preventScroll: true }); }
 }
 
+// 맨 위로 버튼: 조금 내렸을 때만 하단 메뉴 바로 위에 나온다
+$('#view').addEventListener('scroll', (e) => { $('#top').hidden = e.target.scrollTop < 400; }, { passive: true });
+$('#top').addEventListener('click', () => {
+  $('#view').scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  $('#view').focus({ preventScroll: true });
+});
+
 // 일정에서 옆으로 밀면 전날이나 다음 날로 넘어간다
 const view = $('#view');
 let swipe = null;

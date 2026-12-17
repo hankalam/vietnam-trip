@@ -13,7 +13,7 @@ html,body{overscroll-behavior-x:none}
 html{height:100%;overflow:hidden}
 /* 페이지가 아니라 본문만 움직인다. 메뉴가 본문을 덮지 않고, 브라우저의 '맨 위로' 버튼도 뜨지 않는다 */
 body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 "Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
-main{flex:1;min-height:0;overflow:hidden auto;overscroll-behavior-x:none;position:relative;padding:0 max(1rem,50% - 20rem) 2rem;outline:none}
+main{flex:1;min-height:0;overflow:hidden auto;overscroll-behavior-x:none;position:relative;padding:0 max(1rem,50% - 20rem) 5rem;outline:none}
 h1,h2,h3,p,ul{margin:0}ul{padding:0;list-style:none}
 h1{font-size:1.65rem;line-height:1.25;letter-spacing:-.02em;text-wrap:balance}
 h2{font-size:1.15rem;margin:1.75rem 0 .65rem}
@@ -85,6 +85,8 @@ input[type=checkbox]{width:1.45rem;height:1.45rem;accent-color:var(--sea);margin
 label.f{display:block;margin-top:.8rem;font-weight:600;font-size:.92rem}
 label.f input,label.f select,label.f textarea{display:block;width:100%;min-height:2.9rem;margin-top:.25rem;padding:.55rem .7rem;border:1px solid var(--sub);border-radius:.5rem;background:var(--card);font-size:max(1rem,16px);font-weight:400}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.two>*{min-width:0}
+.above{flex:none;height:0;position:relative;z-index:9;width:min(100%,42rem);margin:0 auto}
+#top{position:absolute;right:1rem;bottom:.8rem;width:3.2rem;height:3.2rem;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--sea);border-color:var(--sea-ink);color:var(--sea-ink);box-shadow:0 2px 8px #0004}#top[hidden]{display:none}
 #tabs{flex:none;position:relative;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:10}
 #tabs a{flex:1;max-width:8.4rem;text-align:center;padding:.95rem .2rem .8rem;color:var(--sub);text-decoration:none;font-weight:600;border-top:.22rem solid transparent;white-space:nowrap;font-size:min(1rem,4.6vw)}
 #tabs a[aria-current]{color:var(--ink);border-color:var(--sun)}
