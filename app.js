@@ -1,6 +1,6 @@
 import { CHECKED_AT, DAYS, BOOKINGS, CHECKS, PHRASES, CONTACTS, HOSPITALS, GUIDE } from './data.js';
 import { PLACES, PLACE_CATS, AREAS } from './places.js';
-import { PHOTOS } from './photos.js';
+import { IMAGES, PHOTOS, ITEM_PHOTOS } from './photos.js';
 import { GOOGLE_KEY, showRating } from './google.js';
 import { coordOf, legBetween, showMap, focusOn, locate } from './map.js';
 
@@ -349,11 +349,15 @@ function itemForm(it, date, pid) {
     <label class="f">메모<textarea name="note" rows="3">${esc(it?.note)}</textarea></label>`, it && ['delItem', it.id]);
 }
 
-// 앱에 넣어 둔 사진. 출처와 이용 조건을 함께 보여준다
-function photo(id) {
-  const f = PHOTOS[id]; if (!f) return '';
-  const name = f.cap ?? PLACES[id].ko;
-  return `<figure class="photo"><img src="img/${f.file}" width="${f.w}" height="${f.h}" alt="${esc(name)}"><figcaption>${f.food ? `<b>${esc(name)} 예시이며 이 식당 사진이 아닙니다.</b> ` : f.cap ? esc(name) + '. ' : ''}사진: <a href="${esc(f.src)}" target="_blank" rel="noopener">${esc(f.by)}</a>, ${f.licUrl ? `<a href="${esc(f.licUrl)}" target="_blank" rel="noopener">${esc(f.lic)}</a>` : esc(f.lic)}</figcaption></figure>`;
+// 앱에 넣어 둔 사진. 여러 장이면 옆으로 넘겨 보고, 출처와 이용 조건을 함께 보여준다
+const ORIGIN = Object.fromEntries(DAYS.flatMap((d) => d.items.map((x) => [x.id, x.p])));
+const itemPhotos = (it) => ITEM_PHOTOS[it.id] && it.p === ORIGIN[it.id] ? ITEM_PHOTOS[it.id] : PHOTOS[it.stay ? booking(it.stay)?.pid : it.p];
+function gallery(names) {
+  if (!names?.length) return '';
+  return `${names.length > 1 ? `<p class="sub count">사진 ${names.length}장. 옆으로 넘겨 보세요.</p>` : ''}<div class="gallery${names.length > 1 ? ' many' : ''}" ${names.length > 1 ? 'tabindex="0" role="group" aria-label="사진"' : ''}>${names.map((n) => {
+    const f = IMAGES[n];
+    return `<figure class="photo"><img src="img/${n}.webp" width="${f.w}" height="${f.h}" alt="${esc(f.cap)}"><figcaption>${f.ex ? `<b>${esc(f.cap)} 예시이며 이곳 사진이 아닙니다.</b>` : esc(f.cap)}<br>사진: <a href="${esc(f.src)}" target="_blank" rel="noopener">${esc(f.by)}</a>, ${f.licUrl ? `<a href="${esc(f.licUrl)}" target="_blank" rel="noopener">${esc(f.lic)}</a>` : esc(f.lic)}</figcaption></figure>`;
+  }).join('')}</div>`;
 }
 const ratingSlot = (p) => `<section class="rating"><h3>구글 평점과 사진</h3><div id="rating">${GOOGLE_KEY ? '' : `<a class="btn" href="${esc(mapUrl(p))}" target="_blank" rel="noopener">구글 지도에서 평점·사진 보기</a>`}</div></section>`;
 const rate = (p) => { if (GOOGLE_KEY && p?.id && $('#rating')) showRating($('#rating'), `${p.vi}, ${p.addr}`, coordOf(p)); };
@@ -361,6 +365,32 @@ const facts = (p) => `<p style="margin-top:.7rem">${p.desc ?? ''}</p>${p.tip ? `
 
 // 받침에 맞춰 '로/으로'를 붙인다
 const ro = (s) => { const c = (s.charCodeAt(s.length - 1) - 0xac00) % 28; return s + (c > 0 && c !== 8 && /[가-힣]$/.test(s) ? '으로' : '로'); };
+
+// ---------- AI에게 물어보기 ----------
+// 답은 휴대폰에 설치된 AI 앱에서 본다. 여기서는 일정과 조건을 붙인 질문만 만들어 넘긴다.
+let asking;
+const PARTY = '성인 5명(60세 이상 3명, 최고령 70대)이 베트남 여행을 합니다.';
+const dayText = (day) => `${label(day.date)} ${day.city} 일정:\n${sorted(day).map((i) => `- ${timeOf(i) || '시간 미정'} ${nameOf(i)} (${i.dur ? spend(i.dur) + ', ' : ''}${WALK[i.walk] ?? WALK[0]})`).join('\n')}`;
+function askAbout(id) {
+  if (!id) {
+    const day = S.days.find((d) => d.date === selected);
+    return { about: `${label(day.date)} ${day.city}`, context: `${PARTY}\n\n${dayText(day)}`,
+      ideas: ['이 일정에서 부모님께 무리한 부분과 대안을 알려주세요.', '비가 오면 어떻게 바꾸면 좋을까요?', '이 날 무엇을 입고 챙겨야 할까요?'] };
+  }
+  const [d, it] = id.startsWith('i:') ? findItem(id.slice(2)) : [], p = it ? placeOf(it) : PL(id.slice(2));
+  const name = it ? nameOf(it) : p.ko, food = ['food', 'cafe'].includes(p?.cat);
+  const day = d ?? S.days.find((x) => x.date === visitsOf(p.id)[0]?.date);
+  return { about: name, context: `${PARTY}\n\n물어볼 곳: ${[name, p?.vi, p?.addr].filter(Boolean).join(', ')}${day ? `\n\n${dayText(day)}` : ''}`,
+    ideas: food ? ['부모님이 드시기 좋은 메뉴와 주문하는 방법을 알려주세요.', '이 근처에서 5명이 가기 좋은 다른 식당을 알려주세요.', '예약이 필요한지, 붐비는 시간은 언제인지 알려주세요.']
+      : p?.cat === 'stay' ? ['부모님과 5명이 묵기에 어떤지, 객실은 어떻게 나누면 좋을지 알려주세요.', '주변에 걸어서 갈 만한 곳을 알려주세요.']
+      : p ? ['부모님이 덜 걷고 볼 수 있는 순서를 알려주세요.', '비가 오면 대신 갈 만한 가까운 곳을 알려주세요.', '이곳의 역사와 볼거리를 쉽게 설명해 주세요.']
+      : ['이때 부모님을 위해 무엇을 준비하면 좋을까요?', '이 시간을 더 편하게 보내는 방법을 알려주세요.'] };
+}
+function askText() {
+  const q = $('#ask-q').value.trim();
+  if (!q) { toast('질문을 적어 주세요'); $('#ask-q').focus(); return ''; }
+  return `${q}\n\n${asking.context}\n\n조건: 오래 걷기 어렵고, 낮에 한 번은 쉬어야 합니다. 영업시간이나 가격은 출처와 함께 알려주고, 확실하지 않으면 그렇다고 말해주세요.`;
+}
 
 const acts = {
   close,
@@ -372,9 +402,9 @@ const acts = {
     const [d, it] = findItem(id); if (!it) return;
     const p = placeOf(it);
     open(`<p class="sub">${label(d.date)} ${esc(timeOf(it))}</p><h2 id="sheet-title">${esc(nameOf(it))}</h2><p><span class="tag">${esc(it.kind)}</span><span class="tag">${WALK[it.walk] ?? WALK[0]}</span>${it.dur ? `<span class="tag">${spend(it.dur)}</span>` : ''}${tentative(it) ? hot : ''}</p>
-      ${it.note ? `<p style="margin-top:.7rem">${esc(it.note)}</p>` : ''}${p?.id ? photo(p.id) + facts(p) + ratingSlot(p) : ''}${p ? `<p class="sub" lang="vi" style="margin-top:.5rem">${esc([p.vi, p.addr].filter(Boolean).join(', '))}</p>` : ''}
+      ${it.note ? `<p style="margin-top:.7rem">${esc(it.note)}</p>` : ''}${gallery(itemPhotos(it))}${p?.id ? facts(p) + ratingSlot(p) : ''}${p ? `<p class="sub" lang="vi" style="margin-top:.5rem">${esc([p.vi, p.addr].filter(Boolean).join(', '))}</p>` : ''}
       ${it.stay && !p ? '<p class="note" style="margin-top:.7rem">숙소를 정하면 지도와 택시 카드가 생깁니다.</p>' : ''}
-      <div class="row">${placeButtons(p, it.id)}<button class="grow" data-act="editItem" data-id="${esc(it.id)}">수정·날짜 이동</button><button class="grow" data-act="close">닫기</button></div>
+      <div class="row">${placeButtons(p, it.id)}<button class="grow" data-act="editItem" data-id="${esc(it.id)}">수정·날짜 이동</button><button class="grow" data-act="ask" data-id="i:${esc(it.id)}">AI에게 물어보기</button><button class="grow" data-act="close">닫기</button></div>
       ${it.opts?.length > 1 ? `<h3 style="margin-top:1.4rem">다른 추천으로 바꾸기</h3>${it.opts.filter((o) => o !== it.p && PL(o)).map((o) => `<button class="pl" data-act="pick2" data-id="${esc(it.id)}|${o}"><i class="dot ${PLACES[o].cat}">${GLYPH[PLACES[o].cat]}</i><span><b>${PLACES[o].ko}</b>${PLACES[o].badge ? `<span class="badge">${PLACES[o].badge}</span>` : ''}<span class="desc">${PLACES[o].desc}</span></span></button>`).join('')}` : ''}`);
     rate(p);
   },
@@ -386,8 +416,8 @@ const acts = {
   place(id) {
     const p = PL(id), stay = p.area === 'nt' ? 'h2' : 'h1';
     open(`<p class="sub">${AREAS[p.area]} · ${PLACE_CATS[p.cat]} · ${fromStay(p)}</p><h2 id="sheet-title">${p.ko}</h2>${p.badge ? `<p><span class="badge">${p.badge}</span></p>` : ''}
-      ${visitsOf(id).map((v) => `<button class="when" data-act="goDay" data-id="${v.date}"><span><b>${esc(v.text)}</b>${v.title ? `<br>${esc(v.title)}` : ''}</span><span>그날 일정 보기</span></button>`).join('') || `<p class="sub">${esc(maybeOf(id).map((v) => v.text).join(', ') || '아직 일정에 없습니다.')}</p>`}${photo(id)}${facts(p)}${ratingSlot(p)}<p class="sub" lang="vi" style="margin-top:.5rem">${esc(p.vi)}, ${esc(p.addr)}</p>
-      <div class="row">${p.cat === 'stay' ? `<button class="btn main grow" data-act="setStay" data-id="${stay}|${id}">우리 숙소로 정하기</button>` : `<button class="btn main grow" data-act="addPlace" data-id="${id}">일정에 추가</button>`}${placeButtons(p, 'p:' + id)}<button class="grow" data-act="zoom" data-id="${id}">지도에서 크게 보기</button><button class="grow" data-act="close">닫기</button></div>`);
+      ${visitsOf(id).map((v) => `<button class="when" data-act="goDay" data-id="${v.date}"><span><b>${esc(v.text)}</b>${v.title ? `<br>${esc(v.title)}` : ''}</span><span>그날 일정 보기</span></button>`).join('') || `<p class="sub">${esc(maybeOf(id).map((v) => v.text).join(', ') || '아직 일정에 없습니다.')}</p>`}${gallery(PHOTOS[id])}${facts(p)}${ratingSlot(p)}<p class="sub" lang="vi" style="margin-top:.5rem">${esc(p.vi)}, ${esc(p.addr)}</p>
+      <div class="row">${p.cat === 'stay' ? `<button class="btn main grow" data-act="setStay" data-id="${stay}|${id}">우리 숙소로 정하기</button>` : `<button class="btn main grow" data-act="addPlace" data-id="${id}">일정에 추가</button>`}${placeButtons(p, 'p:' + id)}<button class="grow" data-act="zoom" data-id="${id}">지도에서 크게 보기</button><button class="grow" data-act="ask" data-id="p:${id}">AI에게 물어보기</button><button class="grow" data-act="close">닫기</button></div>`);
     rate(p);
   },
   goDay(id) { close(); selected = id; if (location.hash === '#plan') render(true); else location.hash = 'plan'; },
@@ -419,10 +449,24 @@ const acts = {
     for (const k of ['items', 'city', 'title', 'tip', 'rain']) [a[k], b[k]] = [b[k], a[k]];
     save(); close(); render(); toast(`${label(b.date)} 일정과 바꿨습니다. 차량과 입장권 예약도 확인하세요.`);
   },
-  async ask() {
-    const day = S.days.find((d) => d.date === selected);
-    const text = `성인 5명(60세 이상 3명, 최고령 70대)이 베트남 여행을 합니다. ${label(day.date)} ${day.city} 일정입니다.\n\n${sorted(day).map((i) => `- ${timeOf(i) || '시간 미정'} ${nameOf(i)} (${i.dur ? spend(i.dur) + ', ' : ''}${WALK[i.walk] ?? WALK[0]})`).join('\n')}\n\n조건: 오래 걷기 어렵고, 낮에 한 번은 쉬어야 합니다.\n이 일정에서 무리한 부분과 대안을 알려주세요. 영업시간이나 가격은 출처와 함께 알려주고, 확실하지 않으면 그렇다고 말해주세요.`;
-    try { await navigator.clipboard.writeText(text); toast('질문을 복사했습니다. 쓰시는 AI 앱에 붙여넣으세요.'); }
+  ask(id) {
+    asking = askAbout(id);
+    open(`<p class="sub">${esc(asking.about)}</p><h2 id="sheet-title">AI에게 물어보기</h2>
+      <div class="asks">${asking.ideas.map((q, n) => `<button data-act="askPick" data-id="${n}">${esc(q)}</button>`).join('')}</div>
+      <label class="f">질문<textarea id="ask-q" rows="3" maxlength="500">${esc(asking.ideas[0])}</textarea></label>
+      <details><summary>함께 보내는 내용 보기</summary><p class="sub ctx">${esc(asking.context)}</p></details>
+      <p class="sub" style="margin-top:.7rem">${navigator.share ? '공유 창에서 쓰시는 AI 앱을 고르세요. 앱이 보이지 않으면 질문을 복사해 붙여 넣으세요.' : '이 브라우저는 공유 창을 열 수 없습니다. 질문을 복사해 AI 앱에 붙여 넣으세요.'}</p>
+      <div class="row">${navigator.share ? '<button class="btn main grow" data-act="askShare">AI 앱으로 보내기</button>' : ''}<button class="${navigator.share ? '' : 'btn main '}grow" data-act="askCopy">질문 복사</button><button class="grow" data-act="close">닫기</button></div>`);
+  },
+  askPick: (n) => { $('#ask-q').value = asking.ideas[n]; $('#ask-q').focus(); },
+  async askShare() {
+    const text = askText(); if (!text) return;
+    try { await navigator.share({ text }); close(); }
+    catch (e) { if (e.name !== 'AbortError') toast('공유 창을 열지 못했습니다. 질문 복사를 눌러 주세요.'); }
+  },
+  async askCopy() {
+    const text = askText(); if (!text) return;
+    try { await navigator.clipboard.writeText(text); close(); toast('질문을 복사했습니다. 쓰시는 AI 앱에 붙여넣으세요.'); }
     catch { open(`<h2 id="sheet-title">아래 글을 길게 눌러 복사하세요</h2><label class="f">질문<textarea rows="12" readonly>${esc(text)}</textarea></label><div class="row"><button class="grow" data-act="close">닫기</button></div>`); }
   },
   taxi(id) {
