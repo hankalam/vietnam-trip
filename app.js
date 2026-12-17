@@ -1,4 +1,4 @@
-import { CHECKED_AT, DAYS, PLAN_B, UPDATE, BOOKINGS, CHECKS, LEAD, CHECK_WORDS, FORBIDDEN, PHRASES, PHRASE_WORDS, CONTACTS, SITUATIONS, SUGGEST, FEES, HOSPITALS, GUIDE } from './data.js';
+import { CHECKED_AT, DAYS, PLAN_B, UPDATE, SWAP, BOOKINGS, CHECKS, LEAD, CHECK_WORDS, FORBIDDEN, PHRASES, PHRASE_WORDS, CONTACTS, SITUATIONS, SUGGEST, FEES, HOSPITALS, GUIDE } from './data.js';
 import { GOOGLE_NAME, PLACES, PLACE_CATS, AREAS } from './places.js';
 import { IMAGES, PHOTOS, ITEM_PHOTOS } from './photos.js';
 import { RATING, RATED_AT } from './rating.js';
@@ -57,10 +57,27 @@ function renew(s) {
   const [title, tip, date] = text[0], to = DAYS.find((d) => d.date === date);
   for (const d of s.days) { if (d.title === title) d.title = to.title; if (d.tip === tip) d.tip = to.tip; }
   for (const d of Array.isArray(s.alts) ? s.alts : []) if (typeof d?.tip === 'string') d.tip = d.tip.replace(...text[1]);
-  s.plan = 2;
+}
+function swap(s) {
+  const to = (p) => SWAP.place[p] ?? p, now = [...DAYS, ...PLAN_B].flatMap((d) => d.items);
+  const all = [...s.days, ...(Array.isArray(s.alts) ? s.alts : [])].filter((d) => Array.isArray(d?.items));
+  for (const d of all) {
+    const fresh = Object.entries(SWAP.add).filter(([id, by]) => d.items.some((x) => x.id === by && (!SWAP.drop[by] || SWAP.drop[by].includes(x.p))) && !d.items.some((x) => x.id === id));
+    d.items = d.items.filter((x) => !SWAP.drop[x.id]?.includes(x.p)).concat(fresh.map(([id]) => clone(now.find((x) => x.id === id))));
+  }
+  for (const b of s.bookings) if (SWAP.book[b.id] && !b.time) { b.time = SWAP.book[b.id]; b.booked = true; }
+  for (const d of [...s.days, ...(Array.isArray(s.alts) ? s.alts : [])]) for (const [was, text] of SWAP.text) for (const k of ['title', 'tip']) if (typeof d?.[k] === 'string') d[k] = d[k].replace(was, text);
+  for (const x of [...s.days, ...(Array.isArray(s.alts) ? s.alts : [])].flatMap((d) => Array.isArray(d?.items) ? d.items : [])) {
+    if (!isObj(x)) continue;
+    if (x.p) x.p = to(x.p);
+    if (Array.isArray(x.opts)) x.opts = [...new Set(x.opts.map(to))];
+    for (const [k, [was, now]] of Object.entries(SWAP.item[x.id] ?? {})) if (JSON.stringify(x[k]) === JSON.stringify(was)) x[k] = clone(now);
+  }
+  s.plan = 3;
 }
 const party = (s) => {
-  if (s.plan !== 2) renew(s);
+  if (!(s.plan >= 2)) renew(s);
+  if (!(s.plan >= 3)) swap(s);
   for (const x of s.days.flatMap((d) => d.items)) {
     if (GONE[x.p]) x.p = GONE[x.p];
     if (x.opts) x.opts = [...new Set(x.opts.map((o) => GONE[o] ?? o))];
@@ -205,7 +222,7 @@ const hot = '<span class="tag hot">시간 미확정</span>';
 function itemRow({ it, leg, late, start, no, spot }) {
   const at = placeOf(it), rated = stars(it.stay ? booking(it.stay)?.pid : it.p);
   const p = !it.stay && PL(it.p);
-  return `${leg ? `<li class="leg ${leg.walk ? 'walk' : ''}">${leg.walk ? '걸어서' : '차로'} 약 ${leg.min}분 · ${leg.km < 1 ? Math.round(leg.km * 10) * 100 + 'm' : leg.km.toFixed(1) + 'km'}${start != null ? ` · <b>${clock(start - leg.min)}</b> 출발` : ''}</li>` : ''}
+  return `${leg ? `<li class="leg ${leg.walk ? 'walk' : ''}">${leg.walk ? '걸어서' : '차로'} 약 ${leg.walk ? leg.min : leg.drive}분 · ${leg.km < 1 ? Math.round(leg.km * 10) * 100 + 'm' : leg.km.toFixed(1) + 'km'}${start != null ? ` · <b>${clock(start - leg.min)}</b> ${leg.walk ? '출발' : leg.booked ? '예약한 차 타기' : '그랩 부르기'}` : ''}</li>` : ''}
     <li class="it ${S.done[it.id] ? 'done' : ''}"><span class="t">${esc(timeOf(it) || '미정')}${no ? `<button class="no ${it.stay ? 'home' : ''}" data-act="pin" data-id="${esc(it.id)}" aria-label="${esc(spot?.ko || nameOf(it))} 지도에서 보기">${no}</button>` : ''}</span>
     <button class="open" data-act="item" data-id="${esc(it.id)}"><b>${esc(nameOf(it))}</b>
     ${p?.badge ? `<span class="badge">${p.badge}</span>` : ''}${p?.desc ? `<span class="desc">${p.desc}</span>` : it.note ? `<span class="desc">${esc(it.note)}</span>` : ''}
@@ -253,7 +270,7 @@ function route() {
     .map(([n, s], i) => `<li class="${i === cur ? 'on' : ''}" ${i === cur ? 'aria-current="step"' : ''}>${n}<small>${s}</small></li>`).join('')}</ul>`;
 }
 
-const legLine = (r) => r?.leg ? `<p><b>${clock(r.start - r.leg.min)}</b>에 출발하세요. ${r.leg.walk ? '걸어서' : '차로'} 약 ${r.leg.min}분입니다.</p>` : '';
+const legLine = (r) => r?.leg ? `<p><b>${clock(r.start - r.leg.min)}</b>${r.leg.walk ? `에 출발하세요. 걸어서 약 ${r.leg.min}분입니다.` : r.leg.booked ? `에 예약한 차를 타세요. 차로 약 ${r.leg.drive}분입니다.` : `에 그랩을 부르세요. 기다리는 시간 ${r.leg.wait}분, 차로 약 ${r.leg.drive}분으로 잡았습니다.`}</p>` : '';
 
 // 그날 가는 곳의 예보. 예보는 16일 앞까지만 나온다
 function weather(day) {
@@ -304,7 +321,7 @@ const firstVisit = (p) => { const v = visitsOf(p.id)[0]; return v ? v.date + (v.
 const found = () => Object.keys(PLACES).map(PL).filter((p) => p.cat !== 'etc' && (F.q ? plain([p.ko, p.vi, p.desc, p.addr, PLACE_CATS[p.cat], p.badge, AREAS[p.area]].join(' ')).includes(plain(F.q)) : p.area === F.area && (F.cat === 'all' || (F.cat === 'mine' ? visitsOf(p.id).length : p.cat === F.cat)))).sort((a, b) => F.cat === 'mine' ? firstVisit(a).localeCompare(firstVisit(b)) : 0);
 function fromStay(p) {
   const s = spotOf({ stay: p.area === 'nt' ? 'h2' : 'h1' }), g = s && legBetween(s, p);
-  return g ? `${s.guess ? '해변 호텔가' : '숙소'}에서 ${g.walk ? '걸어서' : '차로'} ${g.min}분` : PLACE_CATS[p.cat];
+  return g ? `${s.guess ? '해변 호텔가' : '숙소'}에서 ${g.walk ? `걸어서 ${g.min}` : `차로 ${g.drive}`}분` : PLACE_CATS[p.cat];
 }
 
 // 찾는 말을 띄어 쓴 낱말로 나눠, 모두 들어 있는 것을 고른다. 비슷한 말(more)도 함께 찾는다

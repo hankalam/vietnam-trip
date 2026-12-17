@@ -10,6 +10,11 @@ export function straightKm(a, b) {
 // 두 장소 사이 이동. 걷는 속도는 부모님 걸음에 맞춰 시속 3km로 잡는다.
 const GATE = { vinHarbour: 'vinwonders' }; // 섬 안의 장소는 육지 케이블카 탑승장까지로 계산한다
 export const gate = (p) => GATE[p?.id] ? { id: GATE[p.id] } : p;
+// 차를 타는 데 드는 시간(분). 그랩은 불러서 오기까지 10분으로 넉넉히 잡고, 미리 예약하거나 대기시킨 차는 5명이 타는 5분만 잡는다.
+// 실제 대기는 시간과 장소에 따라 다르다
+export const GRAB_WAIT = 10, BOARD = 5;
+const BOOKED = new Set(['dad', 'cxr', 'bana', 'linhUng', 'yangBay', 'alma']);
+const inHoian = (p) => coordOf(p)[0] < 15.93 && coordOf(p)[0] > 15.8; // 다낭과 호이안 사이는 왕복 차량을 예약한다
 export function legBetween(a, b) {
   a = gate(a); b = gate(b);
   const ca = coordOf(a), cb = coordOf(b);
@@ -19,8 +24,10 @@ export function legBetween(a, b) {
   const table = !a.ll && !b.ll && Object.values(LEGS).find((t) => t.ids.includes(a.id) && t.ids.includes(b.id));
   if (table) { const i = table.ids.indexOf(a.id), j = table.ids.indexOf(b.id); min = Math.max(3, table.min[i][j]); km = table.km[i][j] / 10; }
   const direct = straightKm(ca, cb) * 1.25;
-  if (direct <= 0.7) return { walk: true, min: Math.max(2, Math.round(direct / 3 * 60)), km: direct };
-  return { walk: false, min, km };
+  // 호이안 구시가 안에는 차가 다니지 않는다
+  if (direct <= (inHoian(a) && inHoian(b) ? 1.1 : 0.7)) return { walk: true, min: Math.max(2, Math.round(direct / 3 * 60)), km: direct };
+  const booked = BOOKED.has(a.id) || BOOKED.has(b.id) || inHoian(a) !== inHoian(b), wait = booked ? BOARD : GRAB_WAIT;
+  return { walk: false, min: min + wait, drive: min, wait, booked, km };
 }
 
 const decode = (a) => { const out = []; let y = 0, x = 0; for (let i = 0; i < a.length; i += 2) { y += a[i]; x += a[i + 1]; out.push([y / 1e5, x / 1e5]); } return out; };
