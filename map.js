@@ -3,13 +3,13 @@ import { COORD, LEGS, BASE } from './geo.js';
 
 export const coordOf = (p) => p?.ll ?? (p?.id ? COORD[p.id] : null) ?? null;
 
-function straightKm(a, b) {
+export function straightKm(a, b) {
   const r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos((a[0] + b[0]) / 2 * r), y = (b[0] - a[0]) * r;
   return Math.hypot(x, y) * 6371;
 }
 // 두 장소 사이 이동. 걷는 속도는 부모님 걸음에 맞춰 시속 3km로 잡는다.
 const GATE = { vinHarbour: 'vinwonders' }; // 섬 안의 장소는 육지 케이블카 탑승장까지로 계산한다
-const gate = (p) => GATE[p?.id] ? { id: GATE[p.id] } : p;
+export const gate = (p) => GATE[p?.id] ? { id: GATE[p.id] } : p;
 export function legBetween(a, b) {
   a = gate(a); b = gate(b);
   const ca = coordOf(a), cb = coordOf(b);

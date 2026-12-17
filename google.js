@@ -3,10 +3,10 @@
 const W = 400, H = 320;
 function fit() {
   for (const box of document.querySelectorAll('.gmap')) {
-    const f = box.firstElementChild, w = box.clientWidth, k = Math.min(1, w / W);
+    const f = box.firstElementChild, w = box.clientWidth, k = Math.min(1, w / W), h = Number(box.dataset.h) || H;
     if (f?.tagName !== 'IFRAME' || !w) continue;
-    f.style.width = Math.max(W, w) + 'px'; f.style.height = H + 'px'; f.style.transform = `scale(${k})`;
-    box.style.height = H * k + 'px';
+    f.style.width = Math.max(W, w) + 'px'; f.style.height = h + 'px'; f.style.transform = `scale(${k})`;
+    box.style.height = h * k + 'px';
   }
 }
 addEventListener('resize', fit);
@@ -18,5 +18,19 @@ export function showGoogle(box, query, name) {
   f.title = `${name} 구글 지도와 평점`;
   f.src = 'https://maps.google.com/maps?' + new URLSearchParams({ q: query, hl: 'ko', z: 16, output: 'embed' });
   box.replaceChildren(f);
+  fit();
+}
+
+// 하루 동선. 장소 이름을 차례로 넘기면 구글이 실제 길과 이동 시간을 그려 준다
+const RH = 420;
+export function showRoute(slot, groups, name) {
+  if (slot.childElementCount) return; // 이미 그려 둔 동선
+  for (const g of groups) {
+    const box = document.createElement('div'), f = document.createElement('iframe');
+    box.className = 'gmap'; box.dataset.h = RH; f.title = `${name} 구글 지도 동선`; f.loading = 'lazy';
+    const q = g.length > 1 ? { saddr: g[0].q, daddr: g.slice(1).map((x) => x.q).join(' to:'), dirflg: 'd' } : { q: g[0].q, z: 14 };
+    f.src = 'https://maps.google.com/maps?' + new URLSearchParams({ ...q, hl: 'ko', output: 'embed' });
+    box.append(f); slot.append(box);
+  }
   fit();
 }

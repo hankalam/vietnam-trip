@@ -1,8 +1,8 @@
 import { CHECKED_AT, DAYS, BOOKINGS, CHECKS, LEAD, FORBIDDEN, PHRASES, CONTACTS, HOSPITALS, GUIDE } from './data.js';
 import { GOOGLE_NAME, PLACES, PLACE_CATS, AREAS } from './places.js';
 import { IMAGES, PHOTOS, ITEM_PHOTOS } from './photos.js';
-import { showGoogle } from './google.js';
-import { coordOf, legBetween, showMap, focusOn, locate } from './map.js';
+import { showGoogle, showRoute } from './google.js';
+import { coordOf, legBetween, gate, straightKm, showMap, focusOn, locate } from './map.js';
 
 const KEY = 'vietnam-trip-v2', OLD_KEY = 'vietnam-trip-v1';
 const WALK = ['거의 안 걸음', '조금 걸음', '보통 걸음', '많이 걸음'];
@@ -178,7 +178,29 @@ function itemRow({ it, leg, late, start, no }) {
 }
 const guessNote = (rows) => rows.some((r) => r.spot?.guess) ? '<p class="sub" style="margin-top:.5rem">숙소가 정해지지 않아 해변 호텔 기준으로 이동 시간을 어림했습니다. <a href="#map" data-act="findStay">추천 숙소 보기</a></p>' : '';
 const mapBox = (tall = '') => `<div class="mapbox ${tall}" id="slot"></div>`;
+// 하루 동선 지도: 인터넷이 되면 구글, 안 되면 번호 지도(데이터 없이도 보임)
+let numbered = false;
+const useGoogle = () => !numbered && navigator.onLine;
+// 구글에 넘길 장소 묶음. 비행기로 가는 먼 구간에서는 나눈다
+function stops(day) {
+  const out = [];
+  for (const { spot } of schedule(day)) {
+    if (!spot) continue;
+    const g = gate(spot), p = g === spot ? spot : PL(g.id), ll = coordOf(p), last = out.at(-1)?.at(-1);
+    if (last && straightKm(last.ll, ll) < 0.06) continue;
+    // 빈원더스는 섬이라 길이 없다. 육지 케이블카 탑승장 좌표를 쓴다
+    const x = { ll, q: p.ll || p.guess || p.id === 'vinwonders' ? ll.join() : googleName(p) };
+    if (!last || straightKm(last.ll, ll) > 80) out.push([x]); else out.at(-1).push(x);
+  }
+  return out;
+}
+const dayMap = (day) => {
+  const g = useGoogle(), key = g ? 'g' + JSON.stringify(stops(day)) : 'n' + day.date;
+  return `<div class="who-tabs two" role="group" aria-label="지도 종류" style="margin-top:.9rem">${[['google', '구글 지도', g], ['number', '번호 지도', !g]].map(([k, n, on]) => `<button class="${on ? 'on' : ''}" aria-pressed="${on}" data-act="mapKind" data-id="${k}">${n}</button>`).join('')}</div>
+    ${g ? `<div class="routes" id="slot" data-key="${esc(key)}"></div>` : `${mapBox()}<p class="sub" style="margin-top:.4rem">번호를 누르면 일정이 열립니다. 인터넷이 없어도 보입니다.</p>`}`;
+};
 function routeMap(day) {
+  if (useGoogle()) return showRoute($('#slot'), stops(day), label(day.date));
   const rows = schedule(day).filter((r) => r.spot);
   const pins = new Map(rows.map((r) => [coordOf(r.spot).join(), r])); // 같은 곳은 핀 하나로
   const pts = [...pins.values()].map((r) => ({ ll: coordOf(r.spot), text: r.no, cls: 'num' + (r.it.stay ? ' home' : ''), name: r.it.stay ? '숙소' : `${r.no}. ${r.spot.ko}`, onClick: () => acts.item(r.it.id) }));
@@ -247,7 +269,7 @@ const views = {
         : '<p class="card">오늘 남은 일정이 없습니다. 편히 쉬세요.</p>'}
       ${day.tip ? `<p class="note" style="margin-top:.8rem">${esc(day.tip)}</p>` : ''}
       ${stay ? `<h2>숙소</h2><section class="card"><h3>${esc(stay.vi || stay.title)}</h3>${sp ? `<p class="sub">${esc(stay.addr)}</p><div class="row" style="margin-top:.7rem">${placeButtons(sp, 'b:' + stay.id)}</div>` : `<p class="sub">주소를 넣어두면 택시에서 바로 보여줄 수 있습니다.</p><p style="margin-top:.7rem"><button data-act="booking" data-id="${esc(stay.id)}">숙소 주소 넣기</button></p>`}</section>` : ''}
-      <h2>오늘 동선</h2>${mapBox()}<ul class="line">${rows.map(itemRow).join('')}</ul>
+      <h2>오늘 동선</h2>${rows.some((r) => r.spot) ? dayMap(day) : ''}<ul class="line">${rows.map(itemRow).join('')}</ul>
       ${day.rain ? `<h2>비가 오거나 힘들면</h2><p>${esc(day.rain)}</p>` : ''}`;
   },
 
@@ -257,7 +279,7 @@ const views = {
     return `${head('일정')}<div class="days">${S.days.map((d) => `<button data-act="day" data-id="${d.date}" ${d.date === selected ? 'aria-current="date"' : ''} aria-label="${label(d.date)} ${esc(d.city)}"><small>${wk(d.date)}</small>${at(d.date).getDate()}</button>`).join('')}</div>
       <p class="sub" style="margin-top:.8rem">${label(day.date)} · ${esc(day.city)}</p><h2 style="margin:.1rem 0 .6rem;font-size:1.4rem">${esc(day.title)}</h2>
       ${day.tip ? `<p class="note">${esc(day.tip)}</p>` : ''}
-      ${rows.some((r) => r.spot) ? mapBox() : ''}${guessNote(rows)}
+      ${rows.some((r) => r.spot) ? dayMap(day) : ''}${guessNote(rows)}
       <ul class="line">${rows.map(itemRow).join('') || '<li>일정이 없습니다. 아래에서 추가하세요.</li>'}</ul>
       <div class="row" style="margin-top:1rem"><button class="btn main grow" data-act="find">추천 장소에서 추가</button><button class="grow" data-act="add">직접 추가</button>${swap ? '<button class="grow" data-act="swap">다른 날과 맞바꾸기</button>' : ''}<button class="grow" data-act="ask">AI에게 물어보기</button></div>
       ${day.rain ? `<h2>비가 오거나 힘들면</h2><p>${esc(day.rain)}</p>` : ''}`;
@@ -350,7 +372,16 @@ function render(top = false) {
   const tab = TABS.some((t) => t[0] === v) ? v : 'more';
   const strip = $('.days')?.scrollLeft;
   document.documentElement.dataset.size = S.size;
-  $('#view').innerHTML = views[v]();
+  // 같은 구글 동선이면 지도는 그대로 두고 앞뒤만 새로 그린다(다시 불러오지 않게)
+  const next = document.createElement('template');
+  next.innerHTML = views[v]();
+  const kept = $('#view > #slot[data-key]'), incoming = next.content.querySelector('#slot[data-key]');
+  if (kept && incoming && kept.dataset.key === incoming.dataset.key && incoming.parentNode === next.content) {
+    const all = [...next.content.childNodes], i = all.indexOf(incoming);
+    while (kept.previousSibling) kept.previousSibling.remove();
+    while (kept.nextSibling) kept.nextSibling.remove();
+    kept.before(...all.slice(0, i)); kept.after(...all.slice(i + 1));
+  } else $('#view').replaceChildren(next.content);
   $('#tabs').innerHTML = TABS.map(([k, n]) => `<a href="#${k}" ${k === tab ? 'aria-current="page"' : ''}>${n}</a>`).join('');
   const days = $('.days');
   if (days) {
@@ -487,6 +518,10 @@ const acts = {
   done: (id, el) => { S.done[id] = el.checked; save(); render(); },
   whose: (id) => { who = id; render(); document.querySelector(`[data-act=whose][data-id=${id}]`)?.focus({ preventScroll: true }); },
   packing: (id) => { packing = id; render(); document.querySelector(`[data-act=packing][data-id=${id}]`)?.focus({ preventScroll: true }); },
+  mapKind(k) {
+    if (k === 'google' && !navigator.onLine) return toast('구글 지도는 인터넷이 연결되면 볼 수 있습니다.');
+    numbered = k === 'number'; render(); document.querySelector(`[data-act=mapKind][data-id=${k}]`)?.focus({ preventScroll: true });
+  },
   iam: (k) => { S.me = Number(k); person = 0; who = packing = 'all'; save(); render(true); },
   whoami: () => { S.me = null; save(); render(true); },
   person: (k) => { person = Number(k); render(); document.querySelector(`[data-act=person][data-id="${k}"]`)?.focus({ preventScroll: true }); },
@@ -706,6 +741,7 @@ addEventListener('hashchange', () => { if (sheet.open) close(); render(true); })
 const tick = () => { if (!document.hidden && !sheet.open && current() === 'today' && shownMinute !== nowTime()) render(); };
 document.addEventListener('visibilitychange', tick);
 setInterval(tick, 20000);
+for (const e of ['online', 'offline']) addEventListener(e, () => { if (!sheet.open && ['today', 'plan'].includes(current())) render(); });
 
 // ---------- 오프라인 ----------
 async function offlineStatus() {
