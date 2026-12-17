@@ -58,9 +58,11 @@ const party = (s) => {
   s.lead = s.lead === true;
   for (const id of Object.keys(s.mine)) if (LEAD.has(id)) { if (s.mine[id]) s.checks[id] = true; delete s.mine[id]; } // 각자에서 공통으로 옮긴 항목
   for (const d of s.days) delete d.rain; // 예전의 '비가 오거나 힘들면' 안내. 2안으로 바꿨다
-  // 2안(날짜마다 하나)과, 2안으로 가기로 한 날짜
-  s.alts = PLAN_B.map((b) => (Array.isArray(s.alts) ? s.alts : []).find((d) => isObj(d) && d.date === b.date && Array.isArray(d.items) && d.items.every((x) => isObj(x) && typeof x.id === 'string' && validTime(x.time))) ?? clone(b));
+  // 2안(비 올 때)과, 2안으로 가기로 한 날짜. 비 올 때로 바꾸기 전의 2안(번호가 z로 시작)은 직접 추가한 것만 남기고 새것으로 바꾼다
+  s.alts = PLAN_B.map((b) => (Array.isArray(s.alts) ? s.alts : []).find((d) => isObj(d) && d.date === b.date && Array.isArray(d.items) && d.items.every((x) => isObj(x) && typeof x.id === 'string' && validTime(x.time))) ?? clone(b))
+    .map((d, i) => d.items.some((x) => x.id.startsWith('z')) ? { ...clone(PLAN_B[i]), items: [...clone(PLAN_B[i].items), ...d.items.filter((x) => x.id.startsWith('u'))] } : d);
   if (!isObj(s.use)) s.use = {};
+  for (const date of Object.keys(s.use)) if (!PLAN_B.some((b) => b.date === date)) delete s.use[date];
   // 가족 연락처, 직접 추가한 준비물(공통·내 것), 예산
   for (const k of ['kin', 'adds', 'myAdds']) s[k] = Array.isArray(s[k]) ? s[k].filter((x) => isObj(x) && typeof x.id === 'string') : [];
   if (!(Number.isFinite(s.budget) && s.budget >= 0)) s.budget = 0;
@@ -112,7 +114,7 @@ const isB = (day) => S.alts.includes(day);
 const chosen = (date) => S.use[date] ? dayB(date) : dayA(date);
 const chosenDays = () => S.days.map((d) => chosen(d.date));
 let tab = null; // 일정 화면에서 보고 있는 안. 비어 있으면 정한 안
-const shown = () => (tab ?? (S.use[selected] ? 'b' : 'a')) === 'b' ? dayB(selected) : dayA(selected);
+const shown = () => ((tab ?? (S.use[selected] ? 'b' : 'a')) === 'b' && dayB(selected)) || dayA(selected);
 const findItem = (id) => { for (const d of [...S.days, ...S.alts]) { const it = d.items.find((x) => x.id === id); if (it) return [d, it]; } return []; };
 
 // ---------- 장소와 돈 ----------
@@ -236,7 +238,7 @@ function weather(day) {
   if (!list.length) return '';
   const wet = list.some(([, w]) => w.rain >= 60);
   return `<section class="wx" aria-label="날씨 예보">${list.map(([s, w]) => `<p><b>${SPOT_NAME[s]}</b> ${w.text}, ${w.lo}~${w.hi}도, 비 올 확률 ${w.rain}%</p>`).join('')}
-    ${wet && !isB(day) && dayB(day.date) ? `<p>비가 올 수 있습니다. <button class="link" data-act="goPlan" data-id="${day.date}|b">2안 보기</button></p>` : ''}<p class="sub">${new Date(forecastAt()).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric' })} 예보 · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p></section>`;
+    ${wet && !isB(day) && dayB(day.date) ? `<p>비가 올 수 있습니다. <button class="link" data-act="goPlan" data-id="${day.date}|b">비 올 때 일정(2안) 보기</button></p>` : ''}<p class="sub">${new Date(forecastAt()).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric' })} 예보 · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p></section>`;
 }
 function tomorrow(t) {
   const d = chosenDays().find((x) => x.date > t), it = d && sorted(d).find((x) => timeOf(x) >= (d.date === '2027-01-30' ? '00:00' : '05:00'));
@@ -341,7 +343,7 @@ const views = {
     const next = list.find((x) => !S.done[x.id] && timeOf(x) && toMin(timeOf(x)) >= limit);
     const stay = t < '2027-01-30' && booking(t < '2027-01-25' ? 'h1' : 'h2');
     const sp = stay && placeOf({ stay: stay.id });
-    return `<header class="hero"><p class="sub">${label(t)} · ${esc(day.city)}</p><h1>${esc(day.title)}</h1>${isB(day) ? '<p class="sub">2안으로 가는 날</p>' : ''}${route()}</header>
+    return `<header class="hero"><p class="sub">${label(t)} · ${esc(day.city)}</p><h1>${esc(day.title)}</h1>${isB(day) ? '<p class="sub">2안(비 올 때)으로 가는 날</p>' : ''}${route()}</header>
       ${weather(day)}
       <h2>다음 일정</h2>${next ? `<section class="card next"><p class="time">${esc(timeOf(next))}</p><h3>${esc(nameOf(next))}</h3>
         ${legLine(rows.find((r) => r.it === next))}${tentative(next) ? `<p>${hot}</p>` : ''}${next.note ? `<p>${esc(next.note)}</p>` : ''}${PL(next.p)?.tip ? `<p>${PL(next.p).tip}</p>` : ''}<div class="row">${placeButtons(placeOf(next), next.id)}<button class="grow" data-act="item" data-id="${esc(next.id)}">자세히</button></div></section>`
@@ -351,7 +353,7 @@ const views = {
       <h2>오늘 동선</h2>${rows.some((r) => r.spot) ? dayMap(day) : ''}<ul class="line">${rows.map(itemRow).join('')}</ul>
       <h2>오늘 쓴 돈</h2><section class="card"><div class="row" style="align-items:center;justify-content:space-between"><b>${won(spentOn(t))}</b><button data-act="expense">지출 기록</button></div></section>
       ${tomorrow(t)}
-      <p style="margin-top:1.4rem"><button style="width:100%" data-act="goPlan" data-id="${t}|${isB(day) ? 'a' : 'b'}">오늘의 ${isB(day) ? '1안' : '2안'} 보기</button></p>`;
+      ${dayB(t) ? `<p style="margin-top:1.4rem"><button style="width:100%" data-act="goPlan" data-id="${t}|${isB(day) ? 'a' : 'b'}">${isB(day) ? '원래 일정(1안)' : '비 올 때 일정(2안)'} 보기</button></p>` : ''}`;
   },
 
   plan() {
@@ -359,19 +361,19 @@ const views = {
     const swap = !b && ['dn', 'nt'].includes(day.area), rows = schedule(day);
     return `${head('일정')}<div class="days">${S.days.map((d) => `<button data-act="day" data-id="${d.date}" ${d.date === selected ? 'aria-current="date"' : ''} aria-label="${label(d.date)} ${esc(d.city)}"><small>${wk(d.date)}</small>${at(d.date).getDate()}</button>`).join('')}</div>
       <p class="sub dayline"><span>${label(day.date)} · ${esc(day.city)}</span><span class="swipe">옆으로 밀어 날짜 넘기기</span></p>
-      <div class="who-tabs two" role="group" aria-label="일정 안" style="margin:.6rem 0 .8rem">${[['a', '1안'], ['b', '2안']].map(([k, n]) => `<button class="${(k === 'b') === b ? 'on' : ''}" aria-pressed="${(k === 'b') === b}" data-act="planTab" data-id="${k}">${n}${(k === 'b') === Boolean(S.use[selected]) ? ' · 가기로 함' : ''}</button>`).join('')}</div><h2 style="margin:.1rem 0 .6rem;font-size:1.4rem">${esc(day.title)}</h2>
+      ${!dayB(selected) ? '' : `<div class="who-tabs two" role="group" aria-label="일정 안" style="margin:.6rem 0 .8rem">${[['a', '1안'], ['b', '2안 · 비 올 때']].map(([k, n]) => `<button class="${(k === 'b') === b ? 'on' : ''}" aria-pressed="${(k === 'b') === b}" data-act="planTab" data-id="${k}"><span>${n}${(k === 'b') === Boolean(S.use[selected]) ? '<small>가기로 함</small>' : ''}</span></button>`).join('')}</div>`}<h2 style="margin:.1rem 0 .6rem;font-size:1.4rem">${esc(day.title)}</h2>
       ${day.tip ? `<p class="note">${esc(day.tip)}</p>` : ''}
       ${picked ? '' : `<p style="margin-top:.8rem"><button class="btn main" style="width:100%" data-act="pickPlan">이날은 ${b ? '2안' : '1안'}으로 가기</button></p>`}
       ${weather(day)}
       ${rows.some((r) => r.spot) ? dayMap(day) : ''}${guessNote(rows)}
       <ul class="line">${rows.map(itemRow).join('') || '<li>일정이 없습니다. 아래에서 추가하세요.</li>'}</ul>
-      <div class="row" style="margin-top:1rem"><button class="btn main grow" data-act="find">추천 장소에서 추가</button><button class="grow" data-act="add">직접 추가</button>${swap ? '<button class="grow" data-act="swap">다른 날과 맞바꾸기</button>' : ''}<button class="grow" data-act="ask">AI에게 물어보기</button><a class="btn grow" href="#plans">모든 날짜의 1안·2안 보기</a></div>`;
+      <div class="row" style="margin-top:1rem"><button class="btn main grow" data-act="find">추천 장소에서 추가</button><button class="grow" data-act="add">직접 추가</button>${swap ? '<button class="grow" data-act="swap">다른 날과 맞바꾸기</button>' : ''}<button class="grow" data-act="ask">AI에게 물어보기</button><a class="btn grow" href="#plans">모든 날짜의 1안·2안(비 올 때) 보기</a></div>`;
   },
 
   // 열흘의 1안과 2안을 나란히 보여준다
   plans() {
     const side = (d, k, n) => { const on = Boolean(S.use[d.date]) === (k === 'b'), go = sorted(d).filter((x) => !x.stay); return `<button class="side ${on ? 'on' : ''}" data-act="goPlan" data-id="${d.date}|${k}"><span class="tag">${n}${on ? ' · 가기로 함' : ''}</span><b>${esc(d.title)}</b><span class="sub">${go.map((x) => esc(nameOf(x))).join(' → ')}</span><span class="sub">가장 많이 걸을 때: ${WALK[Math.max(0, ...d.items.map((x) => Number(x.walk) || 0))]}</span></button>`; };
-    return `<p style="padding-top:calc(.8rem + env(safe-area-inset-top))"><a class="btn" href="#plan">일정으로</a></p>${head('1안과 2안 한눈에', '누르면 그날의 자세한 일정이 열립니다.')}${S.days.map((d) => `<h2>${label(d.date)} <span class="sub">${esc(d.city)}</span></h2><div class="sides">${side(d, 'a', '1안')}${side(dayB(d.date), 'b', '2안')}</div>`).join('')}`;
+    return `<p style="padding-top:calc(.8rem + env(safe-area-inset-top))"><a class="btn" href="#plan">일정으로</a></p>${head('1안과 2안 한눈에', '2안은 비 올 때 일정입니다. 누르면 그날의 자세한 일정이 열립니다.')}${S.days.map((d) => `<h2>${label(d.date)} <span class="sub">${esc(d.city)}</span></h2><div class="sides">${side(d, 'a', '1안')}${dayB(d.date) ? side(dayB(d.date), 'b', '2안 · 비 올 때') : ''}</div>`).join('')}`;
   },
 
   book() {
@@ -473,9 +475,9 @@ const stayPlace = (b) => PL(b.pid) ?? { ko: b.title, vi: b.vi, addr: b.addr };
 const FILES = {
   plan: ['일정표', '날짜별 1안과 2안, 예약, 연락처를 종이로 뽑거나 부모님께 보내기 좋습니다. PDF', '베트남여행-일정표.pdf', () => pdf('베트남 가족여행 일정표', [
     { lines: [['h1', '베트남 가족여행'], ['p', `${label(DAYS[0].date)} ~ ${label(DAYS.at(-1).date)} · ${S.people}명`], ['sub', '시각은 베트남 기준이고, 인천에서의 시각만 한국 기준입니다.']] },
-    ...[...chosenDays(), ...S.days.map((d) => S.use[d.date] ? d : dayB(d.date))].flatMap((d, i) => [
-      ...(i === S.days.length ? [{ page: true, stick: true, lines: [['h1', '다른 안'], ['sub', '날씨나 몸 상태에 따라 바꿔 갈 수 있는 일정입니다.']] }] : []),
-      { stick: true, rule: true, gap: 34, lines: [['h2', `${label(d.date)} ${isB(d) ? '2안' : '1안'}: ${d.title}`], ['sub', d.city], ['p', d.tip]] },
+    ...[...chosenDays(), ...S.days.map((d) => S.use[d.date] ? d : dayB(d.date)).filter(Boolean)].flatMap((d, i) => [
+      ...(i === S.days.length ? [{ page: true, stick: true, lines: [['h1', '다른 안'], ['sub', '2안은 비 올 때 일정입니다.']] }] : []),
+      { stick: true, rule: true, gap: 34, lines: [['h2', `${label(d.date)} ${isB(d) ? '2안(비 올 때)' : '1안'}: ${d.title}`], ['sub', d.city], ['p', d.tip]] },
       ...sorted(d).map((it) => { const p = placeOf(it); return { left: timeOf(it) || '미정', lines: [['h3', nameOf(it)], ['p', it.note], ['sub', p && [p.vi, p.addr].filter(Boolean).join(', ')]] }; }),
       ]),
     { page: true, stick: true, lines: [['h1', '예약']] },
@@ -943,7 +945,7 @@ const forms = {
     next.vi = f.vi.trim(); next.ll = ll;
     if (old) old.items = old.items.filter((x) => x.id !== next.id);
     // 고치던 안에 그대로 넣는다. 새로 추가할 때는 보고 있던 안, 다른 날이면 가기로 정한 안
-    (old ? (isB(old) ? dayB : dayA)(f.date) : f.date === selected ? shown() : chosen(f.date)).items.push(next);
+    (old ? (isB(old) && dayB(f.date)) || dayA(f.date) : f.date === selected ? shown() : chosen(f.date)).items.push(next);
   },
   booking(f, id) {
     const ll = parseLL(f.ll);
