@@ -263,7 +263,7 @@ export const CHECKS = [
     ["dd5","저녁에 먹을 약 챙겨 드리기",1,""],
   ] },
 ];
-// 대표 한 사람이 일행 몫까지 하는 것. 나머지는 각자 챙긴다
+// 공통: 한 사람이 일행 몫까지 하는 것. 나머지는 각자 챙긴다
 export const LEAD = new Set('p1 p7 p2 p3 p4 p5 q1 q3 q2 q8 q6 q5 q10 q7 r1 r2 r5 r3 t2 t3 t5 t8 t9 v4 v5 s3 y1 y2 y3 y4 y5 y6 y7 y8 y9 z8 aa3 aa4 bb2 bb5 bb6 bb7 cc1 dd5'.split(' '));
 // 짐에 넣으면 안 되는 것
 export const FORBIDDEN = [

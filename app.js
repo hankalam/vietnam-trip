@@ -17,7 +17,7 @@ const uid = () => 'u' + Date.now().toString(36) + Math.random().toString(36).sli
 // ---------- 저장 ----------
 const fresh = () => ({
   v: 2, days: clone(DAYS), bookings: clone(BOOKINGS), checks: {}, done: {}, expenses: [],
-  rate: 5.5, people: 5, party: 5, size: 0, mine: {}, lead: false, // mine: 내 준비물 체크, lead: 대표 휴대폰이면 대표 일도 체크할 수 있다
+  rate: 5.5, people: 5, party: 5, size: 0, mine: {}, lead: false, // mine: 내 준비물 체크, lead: 공통 준비를 맡은 휴대폰이면 공통 항목도 체크할 수 있다
 });
 const isObj = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 const validTime = (t) => t === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
@@ -148,8 +148,8 @@ const total = () => S.expenses.reduce((a, e) => a + inWon(e), 0);
 let selected = DAYS.some((d) => d.date === today()) ? today() : DAYS[0].date;
 const head = (t, s = '') => `<header class="head"><h1>${t}</h1>${s ? `<p class="sub">${s}</p>` : ''}</header>`;
 const back = (t, s) => `<p style="padding-top:calc(.8rem + env(safe-area-inset-top))"><a class="btn" href="#more">더보기로</a></p>${head(t, s)}`;
-const whatOf = ([id, text, must, why]) => `<span><span class="what">${text}</span>${must ? ' <b class="must">필수</b>' : ''} <span class="tag who">${LEAD.has(id) ? '대표' : '각자'}</span>${why ? `<br><span class="sub">${why}</span>` : ''}</span>`;
-// 내 준비물은 누구나, 대표 일은 대표 휴대폰에서만 체크한다
+const whatOf = ([id, text, must, why]) => `<span><span class="what">${text}</span>${must ? ' <b class="must">필수</b>' : ''} <span class="tag who">${LEAD.has(id) ? '공통' : '각자'}</span>${why ? `<br><span class="sub">${why}</span>` : ''}</span>`;
+// 내 준비물은 누구나, 공통 항목은 맡은 사람 휴대폰에서만 체크한다
 const ok = ([id]) => Boolean((LEAD.has(id) ? S.checks : S.mine)[id]);
 const check = (x) => LEAD.has(x[0]) && !S.lead
   ? `<div class="look">${whatOf(x)}${ok(x) ? '<b class="okay">완료</b>' : ''}</div>`
@@ -211,14 +211,14 @@ const legLine = (r) => r?.leg ? `<p><b>${clock(r.start - r.leg.min)}</b>에 출�
 function beforeTrip(t) {
   const left = Math.round((at(DAYS[0].date) - at(t)) / 864e5);
   const todo = CHECKS.flatMap((g) => g.items).filter((x) => !ok(x) && (S.lead || !LEAD.has(x[0])));
-  const open = !S.lead ? [] : S.bookings.filter((b) => !b.booked); // 예약은 대표가 한다
+  const open = !S.lead ? [] : S.bookings.filter((b) => !b.booked); // 예약은 공통 준비를 맡은 사람이 한다
   return `<header class="hero"><p class="sub">다낭 · 호이안 · 나트랑</p><h1>출발까지 ${left}일</h1>${route()}</header>
     ${open.length ? `<h2>아직 예약하지 않은 것</h2><ul>${open.map((b) => `<li><button class="ex" data-act="booking" data-id="${esc(b.id)}"><span><b>${esc(b.title)}</b><br><span class="sub">${label(b.date)}</span></span><span>입력</span></button></li>`).join('')}</ul>` : ''}
     ${todo.length ? `<h2>다음 할 일</h2>${todo.slice(0, 5).map(check).join('')}<p style="margin-top:.8rem"><a class="btn" href="#check">준비물과 할 일 전체 보기 (${todo.length}개 남음)</a></p>` : '<h2>준비를 모두 마쳤습니다</h2>'}
     <h2>꼭 기억할 것</h2><p class="note warn">돌아오는 비행기는 30일 새벽 2시입니다. <b>29일(금) 밤 10시</b>에 숙소에서 공항으로 출발합니다.</p>`;
 }
 
-let packing = 'all', who = 'mine'; // 준비물 보기: 전체·필수만·안 한 것만, 내 것·대표 일
+let packing = 'all', who = 'mine'; // 준비물 보기: 전체·필수만·안 한 것만, 내 것·공통
 // 추천 장소 찾기
 const F = { area: today() >= '2027-01-25' ? 'nt' : 'dn', cat: 'all' };
 const GLYPH = { sight: '볼', park: '놀', food: '식', cafe: '카', spa: '쉼', shop: '쇼', stay: '숙' };
@@ -328,13 +328,13 @@ const views = {
     const all = CHECKS.flatMap((g) => g.items).filter(mine), must = all.filter((x) => x[2]);
     const show = { all: () => true, must: (x) => x[2], left: (x) => !ok(x) }[packing];
     const body = CHECKS.map((g) => { const part = g.items.filter(mine), l = part.filter(show); return l.length ? `<h2>${g.group} <span class="sub">${look ? `${part.length}개` : `${done(part)}/${part.length}`}</span></h2>${l.map(check).join('')}` : ''; }).join('');
-    const note = look ? (done(all) ? `대표가 보낸 파일 기준으로 ${all.length}개 중 <b>${done(all)}개</b>를 마쳤습니다.` : '대표가 맡은 일입니다. 보기만 할 수 있습니다.')
+    const note = look ? (done(all) ? `받은 파일 기준으로 ${all.length}개 중 <b>${done(all)}개</b>를 마쳤습니다.` : '5명이 함께 쓰는 것과 한 번만 하면 되는 일입니다. 보기만 할 수 있습니다.')
       : `필수 <b>${must.length}개 중 ${done(must)}개</b>, 전체 ${all.length}개 중 ${done(all)}개를 마쳤습니다.`;
     const group = (name, act, now, list, cls) => `<div class="${cls}" role="group" aria-label="${name}">${list.map(([k, n]) => `<button class="${now === k ? 'on' : ''}" aria-pressed="${now === k}" data-act="${act}" data-id="${k}">${n}</button>`).join('')}</div>`;
-    return `${back('준비물과 할 일')}${group('누가', 'whose', who, [['mine', '내가 챙길 것'], ['lead', '대표가 할 일']], 'who-tabs two')}
+    return `${back('준비물과 할 일')}${group('누가', 'whose', who, [['mine', '내가 챙길 것'], ['lead', '공통으로 챙길 것']], 'who-tabs two')}
       <p class="note" style="margin:.8rem 0">${note}</p>${group('보기', 'packing', packing, [['all', '전체'], ['must', '필수만'], ['left', '안 한 것만']], 'chips')}
       ${body || '<p>모두 마쳤습니다.</p>'}
-      ${lead ? `<h2>대표이신가요?</h2><p class="sub" style="margin-bottom:.6rem">${S.lead ? '이 휴대폰에서 대표 일을 체크할 수 있습니다.' : '대표 휴대폰에서 한 번만 누르면 체크 칸이 나옵니다.'}</p><p><button data-act="leader">${S.lead ? '보기만 하기' : '내가 대표입니다'}</button></p>` : ''}
+      ${lead ? `<h2>공통 항목 체크</h2><p class="sub" style="margin-bottom:.6rem">${S.lead ? '이 휴대폰에서 공통 항목을 체크할 수 있습니다.' : '공통 준비를 맡은 사람만 한 번 누르세요. 체크 칸이 나옵니다.'}</p><p><button data-act="leader">${S.lead ? '보기만 하기' : '공통 항목도 체크하기'}</button></p>` : ''}
       <h2>가져가면 안 되는 것</h2><dl class="ban">${FORBIDDEN.map(([t, x]) => `<dt>${t}</dt><dd>${x}</dd>`).join('')}</dl>`;
   },
   guide() { return `${back('여행 안내', `${CHECKED_AT}에 정리했습니다. 요금과 규정은 바뀔 수 있습니다.`)}${GUIDE.map(([t, ps, links = []]) => `<h2>${t}</h2><section class="card">${ps.map((p) => `<p style="margin-bottom:.6rem">${p}</p>`).join('')}${links.map(([n, u]) => `<a class="btn" href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</section>`).join('')}`; },
