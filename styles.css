@@ -61,7 +61,9 @@ input[type=checkbox]{width:1.45rem;height:1.45rem;accent-color:var(--sea);margin
 .tag.hot{background:var(--warn-bg);color:var(--warn)}
 .chk{display:flex;gap:.8rem;align-items:center;padding:.65rem 0;border-top:1px solid var(--line);min-height:3rem;cursor:pointer}
 .who-tabs{display:grid;grid-template-columns:auto 1fr 1fr;gap:.4rem}.who-tabs button{padding-inline:.6rem}.who-tabs .on{background:var(--sea);border-color:var(--sea);color:var(--sea-ink)}
+.who-tabs.two{grid-template-columns:1fr 1fr}.look{display:flex;gap:.8rem;justify-content:space-between;align-items:center;padding:.65rem 0;border-top:1px solid var(--line)}.okay{flex:none}
 .who{margin:0}
+.pick{display:grid;gap:.5rem}.pick button{display:block;text-align:left;padding:.8rem 1rem}.pick span{display:block;font-weight:400}
 .persons{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin-bottom:.8rem}.persons button{display:block;text-align:center;padding:.35rem .3rem;overflow-wrap:anywhere}.persons span{display:block;font-size:.85rem;font-weight:400}.persons .on{background:var(--sun);border-color:var(--sun);color:var(--sun-ink,#1c1600)}
 .each{padding:.65rem 0;border-top:1px solid var(--line)}.each.fin .what{color:var(--sub);text-decoration:line-through}
 .five{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.5rem}.five button{min-height:2.75rem;padding:.2rem .7rem;font-weight:400}.five [aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:var(--sea-ink)}.five [aria-pressed=true]::before{content:'✓ '}
