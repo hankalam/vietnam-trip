@@ -4,6 +4,25 @@ export const PLACE_CATS = { sight: '볼거리', park: '테마파크', food: '식
 export const AREAS = { dn: '다낭', ha: '호이안', nt: '나트랑' };
 const M1 = '2026 미쉐린 빕구르망', M2 = '2026 미쉐린 선정';
 
+// 이름과 주소로는 구글 지도에서 여러 곳이 잡히는 장소의 검색어
+export const GOOGLE_NAME = {
+  linhUng: 'Lady Buddha Đà Nẵng',
+  marble: 'Danh thắng Ngũ Hành Sơn',
+  myKhe: 'Bãi biển Mỹ Khê Đà Nẵng',
+  dragon: 'Dragon Bridge Da Nang',
+  haNight: '호이안 야시장',
+  haMarket: 'Chợ Hội An',
+  boat: 'Thuyền hoa đăng sông Hoài',
+  honchong: 'Hòn Chồng',
+  vinwonders: 'VinWonders Nha Trang',
+  yangBay: '양베이 폭포',
+  oceanMuseum: 'Bảo tàng Hải dương học Nha Trang',
+  dvq: '넴 느엉 당 반꾸엔',
+  thanhSuong: 'Quán Hải Sản Thanh Sương, 21 Trần Phú, Nha Trang',
+  cccp: 'CCCP Coffee, 22 Tô Hiến Thành, Nha Trang',
+  lotteNt: 'Lotte Mart Gold Coast Nha Trang',
+  cxr: 'Cam Ranh International Airport'
+};
 export const PLACES = {
   // ---------- 다낭 ----------
   dnChurch: { area: 'dn', cat: 'sight', ko: '다낭 대성당', vi: 'Nhà thờ Chính tòa Đà Nẵng', addr: '156 Trần Phú, Hải Châu, Đà Nẵng', desc: '분홍색 성당. 한시장에서 걸어서 갈 수 있습니다.', tip: '미사 시간에는 내부 관람이 제한될 수 있습니다. 밖에서 사진만 찍어도 충분합니다.' },
@@ -71,11 +90,11 @@ export const PLACES = {
   nguyenLoan: { area: 'nt', cat: 'food', ko: '분까 응우옌로안', vi: 'Bún Cá Nguyên Loan', addr: '123 Ngô Gia Tự, Nha Trang', price: '한 그릇 2만 5천~5만 동', desc: '나트랑식 생선 어묵 국수.', tip: '맑은 국물입니다. 가벼운 점심으로.' },
   dvq: { area: 'nt', cat: 'food', ko: '넴느엉 당반꾸옌', vi: 'Nem Nướng Đặng Văn Quyên', addr: '16A Lãn Ông, Nha Trang', hours: '07:30~20:30', price: '1인 5만~10만 동', desc: '구운 돼지고기를 채소와 싸 먹는 나트랑 명물.', tip: '향채가 부담스러우면 따로 빼고 드세요. 일찍 닫습니다.' },
   yens: { area: 'nt', cat: 'food', ko: '옌스 레스토랑', vi: "Yen's Restaurant", addr: '73/6 Trần Quang Khải, Nha Trang', hours: '07:00~22:00', desc: '볶음밥, 뚝배기 조림 등 여행자에게 편한 베트남 요리.', tip: '해변 호텔가에서 가깝습니다.' },
-  lanterns: { area: 'nt', cat: 'food', ko: '랜턴스', vi: 'Lanterns', addr: '34/6 Nguyễn Thiện Thuật, Nha Trang', hours: '07:00~23:00', desc: '등불 장식의 베트남 식당.', tip: '메뉴가 다양해 입맛이 달라도 고르기 쉽습니다.' },
+  anThoiNt: { area: 'nt', cat: 'food', ko: '안토이 2', vi: 'Ăn Thôi 2', addr: '64C Nguyễn Thị Minh Khai, Nha Trang', hours: '10:30~21:30', desc: '다낭 안토이와 같은 이름의 베트남 음식점. 가정식과 해산물.', tip: '저녁은 붐비기 전인 18시쯤이 편합니다. 5명 자리는 미리 물어보세요.' },
   thanhSuong: { area: 'nt', cat: 'food', ko: '탄쓰엉 해산물', vi: 'Hải sản Thanh Sương', addr: 'Trần Phú, Nha Trang', hours: '10:00~23:00', price: '무게당, 매일 변동', desc: '게, 새우, 조개를 골라 찌거나 구워 먹는 식당.', tip: '저울 무게와 조리비를 주문 전에 확인하세요.' },
   cookbook: { area: 'nt', cat: 'food', ko: '쿡북 카페', vi: 'Cookbook Café, InterContinental Nha Trang', addr: '32-34 Trần Phú, Nha Trang', hours: '06:00~22:00', price: '1인 약 20만~50만 동', desc: '호텔 1층 식당. 금·토 저녁은 구이 뷔페.', tip: '29일이 금요일이라 마지막 저녁 후보로 좋습니다.' },
   phoHong: { area: 'nt', cat: 'food', ko: '포홍 쌀국수', vi: 'Phở Hồng', addr: '40 Lê Thánh Tôn, Nha Trang', desc: '소고기 쌀국수 전문점.', tip: '익숙한 맛이 필요할 때 좋습니다.' },
-  rainforest: { area: 'nt', cat: 'cafe', ko: '레인포레스트', vi: 'Rainforest', addr: '146 Võ Trứ, Nha Trang', hours: '07:00~22:00', desc: '나무와 식물로 꾸민 카페 겸 식당.', tip: '층마다 자리가 있습니다. 계단이 적은 1층을 권합니다.' },
+  xomMoiGarden: { area: 'nt', cat: 'food', ko: '쏨모이 가든', vi: 'Xóm Mới Garden', addr: '144 Võ Trứ, Nha Trang', hours: '07:00~22:00 안내가 많음. 방문 전 확인', price: '볶음밥 14만 5천 동, 새우 마늘버터 19만 5천 동 (2026년 안내)', desc: '정원처럼 꾸민 식당. 짜조, 코코넛 볶음밥, 구이.', tip: '맵지 않은 메뉴가 많습니다. 예약 전화 +84 777 651 004.' },
   congNt: { area: 'nt', cat: 'cafe', ko: '콩카페 나트랑', vi: 'Cộng Cà Phê', addr: '97 Nguyễn Thiện Thuật, Nha Trang', desc: '코코넛 커피.', tip: '해변 호텔가에서 가깝습니다.' },
   cccp: { area: 'nt', cat: 'cafe', ko: 'CCCP 커피', vi: 'CCCP Coffee', addr: 'Nha Trang', desc: '코코넛 커피와 망고 스무디.', tip: '지점이 여러 곳이니 지도 위치를 확인하세요.' },
   damMarket: { area: 'nt', cat: 'shop', ko: '담시장', vi: 'Chợ Đầm', addr: 'Nha Trang', desc: '건어물과 기념품 시장.', tip: '가격을 비교하고 흥정하세요.' },
