@@ -448,7 +448,7 @@ const views = {
     const swap = !b && ['dn', 'nt'].includes(day.area), rows = schedule(day);
     return `${head('일정')}<div class="days">${S.days.map((d) => `<button data-act="day" data-id="${d.date}" ${d.date === selected ? 'aria-current="date"' : ''} aria-label="${label(d.date)} ${esc(d.city)}"><small>${wk(d.date)}</small>${at(d.date).getDate()}</button>`).join('')}</div>
       <p class="sub dayline"><span>${label(day.date)} · ${esc(day.city)}</span><span class="swipe">옆으로 밀어 날짜 넘기기</span></p>
-      ${!dayB(selected) ? '' : `<div class="who-tabs two" role="group" aria-label="일정 안" style="margin:.6rem 0 .8rem">${[['a', '1안'], ['b', '2안 · 비 올 때']].map(([k, n]) => `<button class="${(k === 'b') === b ? 'on' : ''}" aria-pressed="${(k === 'b') === b}" data-act="planTab" data-id="${k}"><span>${n}${(k === 'b') === Boolean(S.use[selected]) ? '<small>가기로 함</small>' : ''}</span></button>`).join('')}</div>`}<h2 style="margin:.1rem 0 .6rem;font-size:1.4rem">${esc(day.title)}</h2>
+      ${!dayB(selected) ? '' : `<div class="who-tabs two" role="group" aria-label="일정 안" style="margin:.6rem 0 .8rem">${[['a', '1안'], ['b', '2안 · 비 올 때']].map(([k, n]) => `<button class="${(k === 'b') === b ? 'on' : ''}" aria-pressed="${(k === 'b') === b}" data-act="planTab" data-id="${k}"><span>${n}${(k === 'b') === Boolean(S.use[selected]) ? '<small>고!</small>' : ''}</span></button>`).join('')}</div>`}<h2 style="margin:.1rem 0 .6rem;font-size:1.4rem">${esc(day.title)}</h2>
       ${day.tip ? `<p class="note">${esc(day.tip)}</p>` : ''}
       ${picked ? '' : `<p style="margin-top:.8rem"><button class="btn main" style="width:100%" data-act="pickPlan">이날은 ${b ? '2안' : '1안'}으로 가기</button></p>`}
       ${weather(day)}
@@ -459,7 +459,7 @@ const views = {
 
   // 열흘의 1안과 2안을 나란히 보여준다
   plans() {
-    const side = (d, k, n) => { const on = Boolean(S.use[d.date]) === (k === 'b'), go = sorted(d).filter((x) => !x.stay); return `<button class="side ${on ? 'on' : ''}" data-act="goPlan" data-id="${d.date}|${k}"><span class="tag">${n}${on ? ' · 가기로 함' : ''}</span><b>${esc(d.title)}</b><span class="sub">${go.map((x) => esc(nameOf(x))).join(' → ')}</span><span class="sub">가장 많이 걸을 때: ${WALK[Math.max(0, ...d.items.map((x) => Number(x.walk) || 0))]}</span></button>`; };
+    const side = (d, k, n) => { const on = Boolean(S.use[d.date]) === (k === 'b'), go = sorted(d).filter((x) => !x.stay); return `<button class="side ${on ? 'on' : ''}" data-act="goPlan" data-id="${d.date}|${k}"><span class="tag">${n}${on ? ' · 고!' : ''}</span><b>${esc(d.title)}</b><span class="sub">${go.map((x) => esc(nameOf(x))).join(' → ')}</span><span class="sub">가장 많이 걸을 때: ${WALK[Math.max(0, ...d.items.map((x) => Number(x.walk) || 0))]}</span></button>`; };
     return `<p style="padding-top:calc(.8rem + env(safe-area-inset-top))"><a class="btn" href="#plan">일정으로</a></p>${head('1안과 2안 한눈에', '2안은 비 올 때 일정입니다. 누르면 그날의 자세한 일정이 열립니다.')}${S.days.map((d) => `<h2>${label(d.date)} <span class="sub">${esc(d.city)}</span></h2><div class="sides">${side(d, 'a', '1안')}${dayB(d.date) ? side(dayB(d.date), 'b', '2안 · 비 올 때') : ''}</div>`).join('')}`;
   },
 
