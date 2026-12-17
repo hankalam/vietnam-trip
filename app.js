@@ -21,7 +21,7 @@ const uid = () => 'u' + Date.now().toString(36) + Math.random().toString(36).sli
 // ---------- 저장 ----------
 const fresh = () => ({
   v: 2, plan: 2, days: clone(DAYS), alts: clone(PLAN_B), use: {}, bookings: clone(BOOKINGS), checks: {}, done: {}, expenses: [],
-  rate: 5.5, people: 5, party: 5, size: 0, mine: {}, lead: false, kin: [], adds: [], myAdds: [], budget: 0, cash: [], // mine: 내 준비물 체크, lead: 공통 준비를 맡은 휴대폰이면 공통 항목도 체크할 수 있다
+  rate: 5.5, people: 5, party: 5, size: 0, mine: {}, boss: '', bossKey: '', kin: [], adds: [], myAdds: [], budget: 0, cash: [], // mine: 내 준비물 체크, boss: 총무의 표(가족과 공유), bossKey: 내 표(내 기기끼리만). 둘이 같으면 내가 총무다
 });
 const isObj = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 const validTime = (t) => t === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
@@ -87,17 +87,17 @@ const party = (s) => {
   if (!isObj(s.mine)) {
     s.mine = { ...(Array.isArray(s.packs) ? s.packs[s.me ?? 0] : null) };
     for (const [id] of CHECKS.flatMap((g) => g.items)) if (!LEAD.has(id) && s.checks[id]) { s.mine[id] = true; delete s.checks[id]; }
-    s.lead = s.me === 0 || (s.me == null && Object.values(s.checks).some(Boolean));
   }
-  s.lead = s.lead === true;
-  for (const id of Object.keys(s.mine)) if (LEAD.has(id)) { if (s.mine[id]) s.checks[id] = true; delete s.mine[id]; } // 각자에서 공통으로 옮긴 항목
+  delete s.lead; // 예전의 '공통 항목도 체크하기' 설정. 총무 한 사람으로 바꿨다
+  for (const k of ['boss', 'bossKey']) if (typeof s[k] !== 'string') s[k] = '';
+  for (const id of Object.keys(s.mine)) if (LEAD.has(id)) { if (s.mine[id]) s.checks[id] = true; delete s.mine[id]; } // 각자에서 총무로 옮긴 항목
   for (const d of s.days) delete d.rain; // 예전의 '비가 오거나 힘들면' 안내. 2안으로 바꿨다
   // 2안(비 올 때)과, 2안으로 가기로 한 날짜. 비 올 때로 바꾸기 전의 2안(번호가 z로 시작)은 직접 추가한 것만 남기고 새것으로 바꾼다
   s.alts = PLAN_B.map((b) => (Array.isArray(s.alts) ? s.alts : []).find((d) => isObj(d) && d.date === b.date && Array.isArray(d.items) && d.items.every((x) => isObj(x) && typeof x.id === 'string' && validTime(x.time))) ?? clone(b))
     .map((d, i) => d.items.some((x) => x.id.startsWith('z')) ? { ...clone(PLAN_B[i]), items: [...clone(PLAN_B[i].items), ...d.items.filter((x) => x.id.startsWith('u'))] } : d);
   if (!isObj(s.use)) s.use = {};
   for (const date of Object.keys(s.use)) if (!PLAN_B.some((b) => b.date === date)) delete s.use[date];
-  // 가족 연락처, 직접 추가한 준비물(공통·내 것), 예산
+  // 가족 연락처, 직접 추가한 준비물(총무·내 것), 예산
   for (const k of ['kin', 'adds', 'myAdds']) s[k] = Array.isArray(s[k]) ? s[k].filter((x) => isObj(x) && typeof x.id === 'string') : [];
   // 환전 기록. 정산은 없앴으므로 예전에 적은 사람 목록은 지운다
   s.cash = (Array.isArray(s.cash) ? s.cash : []).filter((c) => isObj(c) && typeof c.id === 'string' && Number.isFinite(c.vnd) && c.vnd > 0 && validDate(c.date));
@@ -210,13 +210,15 @@ const total = () => S.expenses.reduce((a, e) => a + inWon(e), 0);
 let selected = DAYS.some((d) => d.date === today()) ? today() : DAYS[0].date;
 const head = (t, s = '') => `<header class="head"><h1>${t}</h1>${s ? `<p class="sub">${s}</p>` : ''}</header>`;
 const back = (t, s) => `<p style="padding-top:calc(.8rem + env(safe-area-inset-top))"><a class="btn" href="#more">더보기로</a></p>${head(t, s)}`;
-const whatOf = ([id, text, must, why]) => `<span><span class="what">${text}</span>${must ? ' <b class="must">필수</b>' : ''} <span class="tag who">${common(id) ? '공통' : '각자'}</span>${why ? `<br><span class="sub">${why}</span>` : ''}</span>`;
-// 내 준비물은 누구나, 공통 항목은 맡은 사람 휴대폰에서만 체크한다
+const whatOf = ([id, text, must, why]) => `<span><span class="what">${text}</span>${must ? ' <b class="must">필수</b>' : ''} <span class="tag who">${common(id) ? '총무' : '각자'}</span>${why ? `<br><span class="sub">${why}</span>` : ''}</span>`;
+// 내 준비물은 누구나, 총무가 챙길 것은 총무의 기기에서만 체크한다
+const chief = () => Boolean(S.boss) && S.boss === S.bossKey;
+const claim = () => { S.bossKey ||= uid(); S.boss = S.bossKey; };
 const common = (id) => LEAD.has(id) || id.startsWith('add-');
 const ok = ([id]) => Boolean((common(id) ? S.checks : S.mine)[id]);
 const added = () => ({ group: '직접 추가한 것', items: [...S.adds, ...S.myAdds].map((x) => [x.id, esc(x.text), 0, '']) });
-const check = (x) => common(x[0]) && !S.lead
-  ? `<div class="look">${whatOf(x)}${ok(x) ? '<b class="okay">완료</b>' : ''}</div>`
+const check = (x) => common(x[0]) && !chief()
+  ? `<div class="look${ok(x) ? ' got' : ''}">${whatOf(x)}<span class="state">${ok(x) ? '✓ 완료' : '아직'}</span></div>`
   : `<label class="chk todo"><input type="checkbox" data-act="check" data-id="${x[0]}" ${ok(x) ? 'checked' : ''}>${whatOf(x)}</label>`;
 const phrases = (g, show = () => true) => PHRASES[g].items.map(([ko, vi, say], i) => !show(PHRASES[g].items[i]) ? '' : `<button class="ph" data-act="phrase" data-id="${g}-${i}"><span class="sub">${ko}</span><b lang="vi">${vi}</b><span class="sub">${say}</span></button>`).join('');
 const hot = '<span class="tag hot">시간 미확정</span>';
@@ -289,19 +291,19 @@ function tomorrow(t) {
 }
 const spentOn = (date) => S.expenses.filter((e) => e.date === date).reduce((a, e) => a + inWon(e), 0);
 
-const heroTop = (s) => `<div class="hero-top"><p class="sub">${s}</p><a class="btn whole" href="#whole">전체 일정</a></div>`;
+const heroTop = (s, title) => `<div class="hero-top"><div><p class="sub">${s}</p><h1>${title}</h1></div><a class="whole" href="#whole"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 2.8v4M16 2.8v4M3.5 10h17M8 14h3M8 17h6"/></svg>전체 일정</a></div>`;
 function beforeTrip(t) {
   const left = Math.round((at(DAYS[0].date) - at(t)) / 864e5);
-  const todo = [...CHECKS, added()].flatMap((g) => g.items).filter((x) => !ok(x) && (S.lead || !common(x[0])));
-  const open = !S.lead ? [] : S.bookings.filter((b) => !b.booked); // 예약은 공통 준비를 맡은 사람이 한다
-  return `<header class="hero">${heroTop('다낭 · 호이안 · 나트랑')}<h1>출발까지 ${left}일</h1>${route()}</header>
+  const todo = [...CHECKS, added()].flatMap((g) => g.items).filter((x) => !ok(x) && (chief() || !common(x[0])));
+  const open = !chief() ? [] : S.bookings.filter((b) => !b.booked); // 예약은 총무가 한다
+  return `<header class="hero">${heroTop('다낭 · 호이안 · 나트랑', `출발까지 ${left}일`)}${route()}</header>
     ${open.length ? `<h2>아직 예약하지 않은 것</h2><ul>${open.map((b) => `<li><button class="ex" data-act="booking" data-id="${esc(b.id)}"><span><b>${esc(b.title)}</b><br><span class="sub">${label(b.date)}</span></span><span>입력</span></button></li>`).join('')}</ul>` : ''}
     ${todo.length ? `<h2>다음 할 일</h2>${todo.slice(0, 5).map(check).join('')}<p style="margin-top:.8rem"><a class="btn" href="#check">준비물과 할 일 전체 보기 (${todo.length}개 남음)</a></p>` : '<h2>준비를 모두 마쳤습니다</h2>'}
     ${((l) => l.length ? `<h2>여행지 날씨</h2>${l.map((d) => `<h3 style="margin-top:.8rem">${label(d.date)}</h3>${weather(d)}`).join('')}` : '')(chosenDays().filter((d) => weather(d)).slice(0, 3))}
     <h2>꼭 기억할 것</h2><p class="note warn">돌아오는 비행기는 30일 새벽 2시입니다. <b>29일(금) 밤 10시</b>에 숙소에서 공항으로 출발합니다.</p>`;
 }
 
-let packing = 'all', who = 'mine'; // 준비물 보기: 전체·필수만·안 한 것만, 내 것·공통
+let packing = 'all', who = 'mine'; // 준비물 보기: 전체·필수만·안 한 것만, 내 것·총무
 // 추천 장소 찾기
 const plain = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s/g, '');
 const F = { q: '', area: today() >= '2027-01-25' ? 'nt' : 'dn', cat: 'all' };
@@ -336,8 +338,8 @@ const finder = (q, more) => {
   };
 };
 let packQ = '';
-const packRow = (x) => /^(add|my)-/.test(x[0]) && !(common(x[0]) && !S.lead) ? `<div class="own">${check(x)}<button data-act="delAdd" data-id="${esc(x[0])}" aria-label="${x[1]} 삭제">삭제</button></div>` : check(x);
-// 준비물은 내 것과 공통을 가리지 않고 모두 찾고, 가져가면 안 되는 것도 함께 찾는다
+const packRow = (x) => /^(add|my)-/.test(x[0]) && !(common(x[0]) && !chief()) ? `<div class="own">${check(x)}<button data-act="delAdd" data-id="${esc(x[0])}" aria-label="${x[1]} 삭제">삭제</button></div>` : check(x);
+// 준비물은 내 것과 총무 것을 가리지 않고 모두 찾고, 가져가면 안 되는 것도 함께 찾는다
 function packHits() {
   const has = finder(esc(packQ), CHECK_WORDS);
   const list = [added(), ...CHECKS].map((g) => [g.group, g.items.filter((x) => has(x[1], x[3], g.group))]).filter((x) => x[1].length), ban = FORBIDDEN.filter(([t, x]) => has(t, x));
@@ -346,18 +348,18 @@ function packHits() {
 }
 function packs() {
   if (packQ) return packHits();
-  const lead = who === 'lead', look = lead && !S.lead, groups = [added(), ...CHECKS], mine = (x) => common(x[0]) === lead, done = (l) => l.filter(ok).length;
+  const lead = who === 'lead', look = lead && !chief(), groups = [added(), ...CHECKS], mine = (x) => common(x[0]) === lead, done = (l) => l.filter(ok).length;
   const all = groups.flatMap((g) => g.items).filter(mine), must = all.filter((x) => x[2]);
   const show = { all: () => true, must: (x) => x[2], left: (x) => !ok(x) }[packing];
   const body = groups.map((g) => { const part = g.items.filter(mine), l = part.filter(show); return l.length ? `<h2>${g.group} <span class="sub">${look ? `${part.length}개` : `${done(part)}/${part.length}`}</span></h2>${l.map(packRow).join('')}` : ''; }).join('');
-  const note = look ? (done(all) ? `${all.length}개 중 <b>${done(all)}개</b>를 마쳤습니다.` : '5명이 함께 쓰는 것과 한 번만 하면 되는 일입니다. 보기만 할 수 있습니다.')
+  const note = look ? `총무가 ${all.length}개 중 <b>${done(all)}개</b>를 마쳤습니다.${S.boss ? ' 체크는 총무만 할 수 있습니다.' : ''}`
     : `필수 <b>${must.length}개 중 ${done(must)}개</b>, 전체 ${all.length}개 중 ${done(all)}개를 마쳤습니다.`;
   const group = (name, act, now, list, cls) => `<div class="${cls}" role="group" aria-label="${name}">${list.map(([k, n]) => `<button class="${now === k ? 'on' : ''}" aria-pressed="${now === k}" data-act="${act}" data-id="${k}">${n}</button>`).join('')}</div>`;
-  return `${group('누가', 'whose', who, [['mine', '내가 챙길 것'], ['lead', '공통으로 챙길 것']], 'who-tabs two')}
+  return `${group('누가', 'whose', who, [['mine', '내가 챙길 것'], ['lead', '총무가 챙길 것']], 'who-tabs two')}
+    ${look && !S.boss ? '<section class="card" style="margin-top:.8rem"><h3>아직 총무가 정해지지 않았습니다</h3><p>예약, 환전, 상비약처럼 한 사람이 일행 몫까지 챙길 일입니다. 맡은 사람만 한 번 누르세요. 다른 가족은 보기만 하게 됩니다.</p><p style="margin-top:.7rem"><button class="btn main" style="width:100%" data-act="beChief">제가 총무입니다</button></p></section>' : ''}
     <p class="note" style="margin:.8rem 0">${note}</p>${group('보기', 'packing', packing, [['all', '전체'], ['must', '필수만'], ['left', '안 한 것만']], 'chips')}
-    ${look ? '' : `<p><button data-act="addCheck">${lead ? '공통 항목' : '내 준비물'} 직접 추가</button></p>`}
+    ${look ? '' : `<p><button data-act="addCheck">${lead ? '총무 항목' : '내 준비물'} 직접 추가</button></p>`}
     ${body || '<p>모두 마쳤습니다.</p>'}
-    ${lead ? `<h2>공통 항목 체크</h2><p class="sub" style="margin-bottom:.6rem">${S.lead ? '이 휴대폰에서 공통 항목을 체크할 수 있습니다.' : '공통 준비를 맡은 사람만 한 번 누르세요. 체크 칸이 나옵니다.'}</p><p><button data-act="leader">${S.lead ? '보기만 하기' : '공통 항목도 체크하기'}</button></p>` : ''}
     <h2>가져가면 안 되는 것</h2><dl class="ban">${FORBIDDEN.map(([t, x]) => `<dt>${t}</dt><dd>${x}</dd>`).join('')}</dl>`;
 }
 let talkQ = '';
@@ -440,7 +442,7 @@ const views = {
     const next = list.find((x) => !S.done[x.id] && timeOf(x) && toMin(timeOf(x)) >= limit);
     const stay = t < '2027-01-30' && booking(t < '2027-01-25' ? 'h1' : 'h2');
     const sp = stay && placeOf({ stay: stay.id });
-    return `<header class="hero">${heroTop(`${label(t)} · ${esc(day.city)}`)}<h1>${esc(day.title)}</h1>${isB(day) ? '<p class="sub">2안(비 올 때)으로 가는 날</p>' : ''}${route()}</header>
+    return `<header class="hero">${heroTop(`${label(t)} · ${esc(day.city)}`, `${esc(day.title)}`)}${isB(day) ? '<p class="sub">2안(비 올 때)으로 가는 날</p>' : ''}${route()}</header>
       ${weather(day)}
       <h2>다음 일정</h2>${next ? `<section class="card next"><p class="time">${esc(timeOf(next))}</p><h3>${esc(nameOf(next))}</h3>
         ${legLine(rows.find((r) => r.it === next))}${tentative(next) ? `<p>${hot}</p>` : ''}${next.note ? `<p>${esc(next.note)}</p>` : ''}${PL(next.p)?.tip ? `<p>${PL(next.p).tip}</p>` : ''}<div class="row">${placeButtons(placeOf(next), next.id)}<button class="grow" data-act="item" data-id="${esc(next.id)}">자세히</button></div></section>`
@@ -549,8 +551,9 @@ const views = {
       <p style="margin-top:.8rem"><button class="btn" style="width:100%" data-act="myLink">내 다른 기기로 링크 보내기</button></p>
       <p class="sub" style="margin-top:.5rem">나에게만 보내세요. 가족이 열면 내 체크와 섞입니다.</p>
       ${on && mineOn ? '' : `<h2>링크를 받았다면</h2><form data-form="joinLink"><label class="f">받은 링크 붙여넣기<input name="link" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://"></label><button class="btn" type="submit" style="margin-top:.6rem">연결하기</button></form>`}
-      <h2>가족과 함께 보는 것</h2><p>일정, 다녀온 표시, 예약, 공통으로 챙길 것, 경비와 예산, 가족 연락처</p>
+      <h2>가족과 함께 보는 것</h2><p>일정, 다녀온 표시, 예약, 총무가 챙길 것, 경비와 예산, 가족 연락처</p>
       <h2>가족에게 안 보이는 것</h2><p>내가 챙길 것, 글자 크기</p>
+      ${S.boss ? `<h2>총무</h2><p>${chief() ? '이 휴대폰이 총무입니다.' : '다른 휴대폰이 총무입니다. 총무가 휴대폰을 바꿨거나 맡을 사람이 바뀌었을 때만 누르세요.'}</p><p style="margin-top:.7rem">${chief() ? '<button data-act="quitChief">총무 그만두기</button>' : '<button data-act="beChief">이 휴대폰을 총무로 바꾸기</button>'}</p>` : ''}
       ${on ? '<h2>공유 끊기</h2><p class="sub">이 휴대폰만 공유에서 빠집니다. 지금까지의 내용은 남습니다.</p><p style="margin-top:.7rem"><button class="btn del" data-act="shareStop">공유 끊기</button></p>' : ''}${mineOn ? '<h2>내 기기 연결 끊기</h2><p class="sub">이 기기만 연결에서 빠집니다. 체크한 내용은 남습니다.</p><p style="margin-top:.7rem"><button class="btn del" data-act="myStop">내 기기 연결 끊기</button></p>' : ''}`;
   },
   down() {
@@ -595,12 +598,12 @@ const FILES = {
     ...[...S.kin.map((k) => [k.name, k.tel, k.note]), ...CONTACTS].map(([n, t, m]) => ({ lines: [['h3', `${n}  ${t}`], ['sub', S.kin.some((k) => k.name === n) ? m : '']] })),
     ...HOSPITALS.map(([c, id]) => ({ lines: [['h3', `${c} 병원: ${PLACES[id].ko}`], ['sub', [PLACES[id].vi, PLACES[id].addr].filter(Boolean).join(', ')]] })),
   ])],
-  pack: ['준비물 목록', '체크 칸이 있는 목록입니다. 내 것과 공통 모두. PDF', '베트남여행-준비물.pdf', () => {
+  pack: ['준비물 목록', '체크 칸이 있는 목록입니다. 내 것과 총무가 챙길 것 모두. PDF', '베트남여행-준비물.pdf', () => {
     const part = (lead) => [{ text: 1, items: (lead ? S.adds : S.myAdds).map((x) => [x.id, esc(x.text), 0, '']), group: '직접 추가한 것' }, ...CHECKS].flatMap((g) => {
       const l = g.items.filter((x) => common(x[0]) === lead);
       return l.length ? [{ stick: true, gap: 26, lines: [['h2', g.group]] }, ...l.map((x) => ({ box: true, on: ok(x), gap: 8, lines: [line('p', x[1] + (x[2] ? ' (필수)' : '')), line('sub', x[3])] }))] : [];
     });
-    return pdf('베트남 가족여행 준비물', [{ stick: true, lines: [['h1', '내가 챙길 것']] }, ...part(false), { page: true, stick: true, lines: [['h1', '공통으로 챙길 것']] }, ...part(true),
+    return pdf('베트남 가족여행 준비물', [{ stick: true, lines: [['h1', '내가 챙길 것']] }, ...part(false), { page: true, stick: true, lines: [['h1', '총무가 챙길 것']] }, ...part(true),
       { stick: true, gap: 40, lines: [['h1', '가져가면 안 되는 것']] }, ...FORBIDDEN.map(([t, x]) => ({ lines: [line('h3', t), line('p', x)] }))]);
   }],
   talk: ['베트남어 회화', '문장을 손가락으로 짚어 보여 주기 좋습니다. PDF', '베트남여행-회화.pdf', () => pdf('베트남어 회화', [{ stick: true, lines: [['h1', '베트남어 회화']] },
@@ -856,11 +859,15 @@ const acts = {
     if (k === 'google' && !navigator.onLine) return toast('구글 지도는 인터넷이 연결되면 볼 수 있습니다.');
     numbered = k === 'number'; render(); document.querySelector(`[data-act=mapKind][data-id=${k}]`)?.focus({ preventScroll: true });
   },
-  leader: () => { S.lead = !S.lead; save(); render(true); },
+  beChief() {
+    if (S.boss && !chief() && !confirm('이미 총무가 있습니다. 이 휴대폰을 총무로 바꿀까요?\n\n지금 총무의 휴대폰에서는 더 이상 체크할 수 없게 됩니다.')) return;
+    claim(); save(); render(true); toast('이제 총무가 챙길 것을 체크할 수 있습니다');
+  },
+  quitChief() { if (!confirm('총무를 그만둘까요? 체크한 내용은 그대로 남고, 다른 가족이 총무를 맡을 수 있습니다.')) return; S.boss = ''; save(); render(true); toast('총무를 내려놓았습니다'); },
   addFound() { const text = packQ.slice(0, 60); if (!text) return; S.myAdds.push({ id: 'my-' + uid(), text }); save(); render(); toast('내 준비물에 추가했습니다'); },
-  addCheck: () => form('addCheck', '', who === 'lead' ? '공통 항목 추가' : '내 준비물 추가', field('text', '무엇을 챙길까요?', '', 'required maxlength="60" autocomplete="off"')),
+  addCheck: () => form('addCheck', '', who === 'lead' ? '총무 항목 추가' : '내 준비물 추가', field('text', '무엇을 챙길까요?', '', 'required maxlength="60" autocomplete="off"')),
   delAdd(id) { if (!confirm('이 항목을 삭제할까요?')) return; for (const k of ['adds', 'myAdds']) S[k] = S[k].filter((x) => x.id !== id); delete S.checks[id]; delete S.mine[id]; save(); render(); },
-  check(id, el) { (common(id) ? S.checks : S.mine)[id] = el.checked; save(); render(); },
+  check(id, el) { if (common(id) && !chief()) return render(); (common(id) ? S.checks : S.mine)[id] = el.checked; save(); render(); },
   size: (id) => { S.size = Number(id); save(); render(); },
   item(id) {
     const [d, it] = findItem(id); if (!it) return;
@@ -1053,7 +1060,7 @@ const acts = {
   pick: () => $('#file').click(),
   async shareStart(_, el) {
     if (!navigator.onLine) return toast('인터넷에 연결한 뒤 다시 눌러 주세요.');
-    el.disabled = true; await share.start(); render(true); toast('공유를 시작했습니다. 가족에게 링크를 보내세요.');
+    el.disabled = true; if (!S.boss) { claim(); save(); } await share.start(); render(true); toast('공유를 시작했습니다. 가족에게 링크를 보내세요.');
   },
   invite: () => sendLink(`#join=${share.secret()}`, '베트남 가족여행 일정입니다. 열어서 참여하기를 눌러 주세요.', '가족 링크'),
   async myLink(_, el) {
@@ -1073,7 +1080,7 @@ const acts = {
     } catch { toast('연결하지 못했습니다. 인터넷을 확인하고 다시 눌러 주세요.'); }
     el.disabled = false; el.textContent = name;
   },
-  reset() { if (!confirm(`고친 일정, 예약, 경비와 준비물 체크를 모두 지울까요? 되돌릴 수 없습니다.${share.secret() ? '\n\n공유 중이라 가족 휴대폰에서도 일정, 예약, 경비, 공통 준비물 체크가 지워집니다.' : ''}${my.secret() ? '\n\n연결한 내 다른 기기의 준비물 체크도 지워집니다.' : ''}`)) return; S = { ...fresh(), ...Object.fromEntries(['lead', 'size', 'kin', 'adds', 'myAdds'].map((k) => [k, S[k]])) }; save(); render(); toast('처음 상태로 되돌렸습니다'); },
+  reset() { if (!confirm(`고친 일정, 예약, 경비와 준비물 체크를 모두 지울까요? 되돌릴 수 없습니다.${share.secret() ? '\n\n공유 중이라 가족 휴대폰에서도 일정, 예약, ' + (S.boss && !chief() ? '경비가 지워집니다. 총무의 준비물 체크는 남습니다.' : '경비, 총무의 준비물 체크가 지워집니다.') : ''}${my.secret() ? '\n\n연결한 내 다른 기기의 준비물 체크도 지워집니다.' : ''}`)) return; S = { ...fresh(), ...Object.fromEntries(['boss', 'bossKey', 'size', 'kin', 'adds', 'myAdds', ...(S.boss && !chief() ? ['checks'] : [])].map((k) => [k, S[k]])) }; save(); render(); toast('처음 상태로 되돌렸습니다'); },
 };
 
 // 저장할 내용을 S에 반영한다. 문제가 있으면 안내 문구를 돌려준다.
@@ -1159,7 +1166,10 @@ async function importFile(input) {
     if (confirm(`지금 휴대폰에 있는 내용을 이 파일 내용으로 바꿀까요?${share.secret() ? '\n\n공유 중이라 가족 휴대폰의 내용도 바뀝니다.' : ''}`)) {
       const next = party({ ...s, size: S.size });
       // 가족이 보낸 파일이면 내 준비물은 그대로 두고, 내 백업을 되살릴 때만 바꾼다
-      if (!Object.values(next.mine).some(Boolean) || !confirm('내 준비물 체크도 파일에 있는 것으로 바꿀까요?\n\n내가 저장한 파일이면 확인, 가족이 보낸 파일이면 취소를 누르세요.')) Object.assign(next, { mine: S.mine, myAdds: S.myAdds, lead: S.lead });
+      if (!Object.values(next.mine).some(Boolean) || !confirm('내 준비물 체크도 파일에 있는 것으로 바꿀까요?\n\n내가 저장한 파일이면 확인, 가족이 보낸 파일이면 취소를 누르세요.')) Object.assign(next, { mine: S.mine, myAdds: S.myAdds, bossKey: S.bossKey });
+      if (S.boss && !chief()) Object.assign(next, { checks: S.checks, adds: S.adds });
+      if (S.boss) next.boss = S.boss;
+      if (chief()) next.bossKey = S.bossKey;
       S = next;
       save(); render(); toast('불러왔습니다'); }
   } catch { toast('이 앱에서 내보낸 파일이 아닙니다.'); }
@@ -1216,7 +1226,7 @@ function askJoin({ me, fam }) {
   if (!me && !fam) return toast('이미 연결되어 있습니다');
   const warn = '이 기기에 따로 적어 둔 일정, 예약, 경비가 있다면 가족 것으로 바뀝니다.';
   open(me ? `<h2 id="sheet-title">내 기기로 연결할까요?</h2><p>‘내가 챙길 것’ 체크가 내 다른 기기와 똑같이 맞춰집니다. 두 기기의 체크는 합쳐집니다.</p><p class="note warn" style="margin-top:.8rem">본인 기기에서만 누르세요.${fam ? ` 가족 공유도 함께 연결됩니다. ${warn}` : ''}</p>${joinRow(fam, me, '내 기기로 연결')}`
-    : `<h2 id="sheet-title">가족 여행에 참여할까요?</h2><p>일정, 예약, 공통 준비물, 경비를 가족과 함께 보고 고칩니다.</p><p class="note warn" style="margin-top:.8rem">${warn} ‘내가 챙길 것’ 체크는 그대로입니다.</p>${joinRow(fam, '', '참여하기')}`);
+    : `<h2 id="sheet-title">가족 여행에 참여할까요?</h2><p>일정, 예약, 총무 준비물, 경비를 가족과 함께 보고 고칩니다.</p><p class="note warn" style="margin-top:.8rem">${warn} ‘내가 챙길 것’ 체크는 그대로입니다.</p>${joinRow(fam, '', '참여하기')}`);
 }
 const joinRow = (fam, me, name) => `<div class="row"><button class="btn main grow" data-act="joinNow" data-id="${fam}.${me}">${name}</button><button class="grow" data-act="close">나중에</button></div>`;
 async function sendLink(hash, text, title) {
