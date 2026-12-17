@@ -1,4 +1,4 @@
-import { CHECKED_AT, DAYS, BOOKINGS, CHECKS, PHRASES, CONTACTS, HOSPITALS, GUIDE } from './data.js';
+import { CHECKED_AT, DAYS, BOOKINGS, CHECKS, FORBIDDEN, PHRASES, CONTACTS, HOSPITALS, GUIDE } from './data.js';
 import { GOOGLE_NAME, PLACES, PLACE_CATS, AREAS } from './places.js';
 import { IMAGES, PHOTOS, ITEM_PHOTOS } from './photos.js';
 import { showGoogle } from './google.js';
@@ -141,7 +141,7 @@ const total = () => S.expenses.reduce((a, e) => a + inWon(e), 0);
 let selected = DAYS.some((d) => d.date === today()) ? today() : DAYS[0].date;
 const head = (t, s = '') => `<header class="head"><h1>${t}</h1>${s ? `<p class="sub">${s}</p>` : ''}</header>`;
 const back = (t, s) => `<p style="padding-top:calc(.8rem + env(safe-area-inset-top))"><a class="btn" href="#more">더보기로</a></p>${head(t, s)}`;
-const check = (id, text) => `<label class="chk todo"><input type="checkbox" data-act="check" data-id="${id}" ${S.checks[id] ? 'checked' : ''}><span>${text}</span></label>`;
+const check = ([id, text, must, why]) => `<label class="chk todo"><input type="checkbox" data-act="check" data-id="${id}" ${S.checks[id] ? 'checked' : ''}><span><span class="what">${text}</span>${must ? ' <b class="must">필수</b>' : ''}${why ? `<br><span class="sub">${why}</span>` : ''}</span></label>`;
 const phrases = (g) => PHRASES[g].items.map(([ko, vi, say], i) => `<button class="ph" data-act="phrase" data-id="${g}-${i}"><span class="sub">${ko}</span><b lang="vi">${vi}</b><span class="sub">${say}</span></button>`).join('');
 const hot = '<span class="tag hot">시간 미확정</span>';
 
@@ -180,10 +180,11 @@ function beforeTrip(t) {
   const open = S.bookings.filter((b) => !b.booked);
   return `<header class="hero"><p class="sub">다낭 · 호이안 · 나트랑</p><h1>출발까지 ${left}일</h1>${route()}</header>
     ${open.length ? `<h2>아직 예약하지 않은 것</h2><ul>${open.map((b) => `<li><button class="ex" data-act="booking" data-id="${esc(b.id)}"><span><b>${esc(b.title)}</b><br><span class="sub">${label(b.date)}</span></span><span>입력</span></button></li>`).join('')}</ul>` : ''}
-    ${todo.length ? `<h2>다음 할 일</h2>${todo.slice(0, 5).map(([id, text]) => check(id, text)).join('')}<p style="margin-top:.8rem"><a class="btn" href="#check">준비물과 할 일 전체 보기 (${todo.length}개 남음)</a></p>` : '<h2>준비를 모두 마쳤습니다</h2>'}
+    ${todo.length ? `<h2>다음 할 일</h2>${todo.slice(0, 5).map(check).join('')}<p style="margin-top:.8rem"><a class="btn" href="#check">준비물과 할 일 전체 보기 (${todo.length}개 남음)</a></p>` : '<h2>준비를 모두 마쳤습니다</h2>'}
     <h2>꼭 기억할 것</h2><p class="note warn">돌아오는 비행기는 30일 새벽 2시입니다. <b>29일(금) 밤 10시</b>에 숙소에서 공항으로 출발합니다.</p>`;
 }
 
+let packing = 'all'; // 준비물 보기: 전체, 필수만, 안 한 것만
 // 추천 장소 찾기
 const F = { area: today() >= '2027-01-25' ? 'nt' : 'dn', cat: 'all' };
 const GLYPH = { sight: '볼', park: '놀', food: '식', cafe: '카', spa: '쉼', shop: '쇼', stay: '숙' };
@@ -288,7 +289,16 @@ const views = {
       <p class="sub" style="margin-top:1rem">나트랑 담당 영사관은 확인하지 못했습니다. 영사안전콜센터에 전화하면 안내받을 수 있습니다. 연락처는 출발 전에 한 번 더 확인하세요.</p>`;
   },
   talk() { return `${back('베트남어 회화', '문장을 누르면 크게 보입니다. 한글 발음은 대략적인 표기입니다.')}${PHRASES.map((g, i) => `<h2>${g.group}</h2>${phrases(i)}`).join('')}`; },
-  check() { return `${back('준비물과 할 일')}${CHECKS.map((g) => `<h2>${g.group} <span class="sub">${g.items.filter((x) => S.checks[x[0]]).length}/${g.items.length}</span></h2>${g.items.map(([id, t]) => check(id, t)).join('')}`).join('')}`; },
+  check() {
+    const all = CHECKS.flatMap((g) => g.items), must = all.filter((x) => x[2]), done = (l) => l.filter((x) => S.checks[x[0]]).length;
+    const show = { all: () => true, must: (x) => x[2], left: (x) => !S.checks[x[0]] }[packing];
+    const part = (g) => { const l = g.items.filter(show); return l.length ? `<h2>${g.group} <span class="sub">${done(g.items)}/${g.items.length}</span></h2>${l.map(check).join('')}` : ''; };
+    const body = CHECKS.map(part).join('');
+    return `${back('준비물과 할 일')}<p class="note">필수 <b>${must.length}개 중 ${done(must)}개</b>, 전체 ${all.length}개 중 ${done(all)}개를 마쳤습니다.</p>
+      <div class="chips" role="group" aria-label="보기" style="margin-top:.8rem">${[['all', '전체'], ['must', '필수만'], ['left', '안 한 것만']].map(([k, n]) => `<button class="${packing === k ? 'on' : ''}" aria-pressed="${packing === k}" data-act="packing" data-id="${k}">${n}</button>`).join('')}</div>
+      ${body || '<p>모두 마쳤습니다.</p>'}
+      <h2>가져가면 안 되는 것</h2><dl class="ban">${FORBIDDEN.map(([t, x]) => `<dt>${t}</dt><dd>${x}</dd>`).join('')}</dl>`;
+  },
   guide() { return `${back('여행 안내', `${CHECKED_AT}에 정리했습니다. 요금과 규정은 바뀔 수 있습니다.`)}${GUIDE.map(([t, ps, links = []]) => `<h2>${t}</h2><section class="card">${ps.map((p) => `<p style="margin-bottom:.6rem">${p}</p>`).join('')}${links.map(([n, u]) => `<a class="btn" href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</section>`).join('')}`; },
   backup() {
     return `${back('백업과 가족에게 보내기')}<p>휴대폰끼리 자동으로 맞춰지지 않습니다. 일정을 다 정한 뒤 파일로 보내고, 받은 사람은 이 화면에서 불러오면 됩니다.</p>
@@ -440,6 +450,7 @@ const acts = {
   close,
   day: (id) => { selected = id; render(); $('.days [aria-current]').focus({ preventScroll: true }); },
   done: (id, el) => { S.done[id] = el.checked; save(); render(); },
+  packing: (id) => { packing = id; render(); document.querySelector(`[data-act=packing][data-id=${id}]`)?.focus({ preventScroll: true }); },
   check: (id, el) => { S.checks[id] = el.checked; save(); render(); },
   size: (id) => { S.size = Number(id); save(); render(); },
   item(id) {
