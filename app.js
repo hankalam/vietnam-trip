@@ -325,11 +325,45 @@ function render(top = false) {
 const sheet = $('#sheet');
 function open(html, full = false) {
   sheet.className = full ? 'full' : '';
-  sheet.innerHTML = `<div class="sheet">${html}</div>`;
+  settle();
+  sheet.innerHTML = `${full ? '' : '<div class="grab" aria-hidden="true"></div>'}<div class="sheet">${html}</div>`;
   if (!sheet.open) sheet.showModal();
   sheet.scrollTop = 0;
 }
-const close = () => sheet.close();
+const close = () => { settle(); sheet.close(); };
+
+// 아래로 끌어 닫기. 맨 위까지 올린 상태에서 끌거나, 위쪽 손잡이를 끌면 된다.
+// 기사님께 보여주는 전체 화면과 입력 중인 양식은 실수로 닫히지 않게 뺀다.
+let drag = null, leaving;
+function settle() { clearTimeout(leaving); drag = null; sheet.classList.remove('drag'); sheet.style.transform = ''; }
+sheet.addEventListener('touchstart', (e) => {
+  drag = null;
+  const t = e.target, grab = t.closest('.grab');
+  if (e.touches.length > 1 || sheet.classList.contains('full') || (!grab && (sheet.scrollTop > 0 || sheet.querySelector('[data-form]') || t.closest('textarea, input, select')))) return;
+  drag = { x: e.touches[0].clientX, y: e.touches[0].clientY, at: e.timeStamp, on: false, dy: 0 };
+}, { passive: true });
+sheet.addEventListener('touchmove', (e) => {
+  if (!drag) return;
+  if (e.touches.length > 1) return settle();
+  const dx = e.touches[0].clientX - drag.x, dy = e.touches[0].clientY - drag.y;
+  if (!drag.on) {
+    if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+    if (dy <= 0 || Math.abs(dx) > dy) { drag = null; return; } // 위로 스크롤하거나 사진을 옆으로 넘기는 중
+    drag.on = true; sheet.classList.add('drag');
+  }
+  if (e.cancelable) e.preventDefault();
+  drag.dy = Math.max(0, dy);
+  sheet.style.transform = `translateY(${drag.dy}px)`;
+}, { passive: false });
+sheet.addEventListener('touchend', (e) => {
+  if (!drag?.on) { drag = null; return; }
+  const { dy, at: from } = drag, quick = dy > 40 && dy / (e.timeStamp - from) > .4;
+  drag = null; sheet.classList.remove('drag');
+  if (dy < 110 && !quick) { sheet.style.transform = ''; return; }
+  sheet.style.transform = 'translateY(100%)';
+  leaving = setTimeout(close, 180);
+});
+sheet.addEventListener('touchcancel', settle);
 let timer;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => t.classList.remove('on'), 3000); }
 const field = (n, l, v = '', attr = '') => `<label class="f">${l}<input name="${n}" value="${esc(v)}" ${attr}></label>`;

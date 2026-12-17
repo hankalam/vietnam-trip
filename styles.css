@@ -79,7 +79,11 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;min-heigh
 #tabs{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:10}
 #tabs a{flex:1;max-width:8.4rem;text-align:center;padding:.95rem .2rem .8rem;color:var(--sub);text-decoration:none;font-weight:600;border-top:.22rem solid transparent;white-space:nowrap;font-size:min(1rem,4.6vw)}
 #tabs a[aria-current]{color:var(--ink);border-color:var(--sun)}
-dialog{border:0;padding:0;color:var(--ink);background:var(--card);width:min(42rem,100%);max-width:none;max-height:90dvh;margin:auto auto 0;border-radius:1rem 1rem 0 0;overflow:auto}
+dialog{border:0;padding:0;color:var(--ink);background:var(--card);width:min(42rem,100%);max-width:none;max-height:90dvh;margin:auto auto 0;border-radius:1rem 1rem 0 0;overflow:auto;overscroll-behavior:contain;transition:transform .18s ease-out}
+dialog.drag{transition:none}
+.grab{position:sticky;top:0;z-index:2;height:1.5rem;margin-bottom:-1rem;display:grid;place-items:center;touch-action:none;background:var(--card)}
+.grab::before{content:'';width:2.6rem;height:.3rem;border-radius:1rem;background:var(--sub);opacity:.5}
+@media (prefers-reduced-motion:reduce){dialog{transition:none}}
 dialog::backdrop{background:#03110ec0}
 .sheet{padding:1.2rem 1rem calc(1.2rem + env(safe-area-inset-bottom))}
 .sheet h2{margin:0 0 .5rem;font-size:1.3rem}
