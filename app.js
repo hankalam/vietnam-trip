@@ -1,4 +1,4 @@
-import { CHECKED_AT, DAYS, BOOKINGS, CHECKS, LEAD, FORBIDDEN, PHRASES, PHRASE_WORDS, CONTACTS, SITUATIONS, SUGGEST, HOSPITALS, GUIDE } from './data.js';
+import { CHECKED_AT, DAYS, BOOKINGS, CHECKS, LEAD, CHECK_WORDS, FORBIDDEN, PHRASES, PHRASE_WORDS, CONTACTS, SITUATIONS, SUGGEST, HOSPITALS, GUIDE } from './data.js';
 import { GOOGLE_NAME, PLACES, PLACE_CATS, AREAS } from './places.js';
 import { IMAGES, PHOTOS, ITEM_PHOTOS } from './photos.js';
 import { family as share, mine as my } from './share.js';
@@ -269,14 +269,43 @@ function fromStay(p) {
   return g ? `${s.guess ? '해변 호텔가' : '숙소'}에서 ${g.walk ? '걸어서' : '차로'} ${g.min}분` : PLACE_CATS[p.cat];
 }
 
-let talkQ = '';
-// 띄어 쓴 낱말이 모두 들어 있는 문장. 비슷한 말도 함께 찾는다
-function talkHits() {
-  const words = talkQ.split(/\s+/).map(plain).filter(Boolean);
-  const list = PHRASES.map((g, i) => [g.group, phrases(i, ([ko, vi, say]) => {
-    const all = [ko, vi, say, g.group, ...PHRASE_WORDS.filter(([w]) => ko.includes(w)).flatMap(([, more]) => more.split(' '))].map(plain);
+// 찾는 말을 띄어 쓴 낱말로 나눠, 모두 들어 있는 것을 고른다. 비슷한 말(more)도 함께 찾는다
+const finder = (q, more) => {
+  const words = q.split(/\s+/).map(plain).filter(Boolean);
+  return (key, ...texts) => {
+    const all = [key, ...texts, ...more.filter(([w]) => key.includes(w)).flatMap(([, x]) => x.split(' '))].map(plain);
     return words.every((w) => all.some((t) => /^\d+$/.test(w) ? t === w : t.includes(w)));
-  })]).filter((x) => x[1]);
+  };
+};
+let packQ = '';
+const packRow = (x) => /^(add|my)-/.test(x[0]) && !(common(x[0]) && !S.lead) ? `<div class="own">${check(x)}<button data-act="delAdd" data-id="${esc(x[0])}" aria-label="${x[1]} 삭제">삭제</button></div>` : check(x);
+// 준비물은 내 것과 공통을 가리지 않고 모두 찾고, 가져가면 안 되는 것도 함께 찾는다
+function packHits() {
+  const has = finder(esc(packQ), CHECK_WORDS);
+  const list = [added(), ...CHECKS].map((g) => [g.group, g.items.filter((x) => has(x[1], x[3], g.group))]).filter((x) => x[1].length), ban = FORBIDDEN.filter(([t, x]) => has(t, x));
+  return `${ban.length ? `<div class="note warn" style="margin-top:.8rem">${ban.map(([t, x]) => `<p><b>${t}</b><br>${x}</p>`).join('')}</div>` : ''}${list.map(([name, l]) => `<h2>${name}</h2>${l.map(packRow).join('')}`).join('')}
+    ${list.length || ban.length ? '' : `<p style="margin-top:1rem">‘${esc(packQ)}’ 항목이 준비물에 없습니다.</p><p style="margin-top:.8rem"><button data-act="addFound">내 준비물에 추가</button></p>`}`;
+}
+function packs() {
+  if (packQ) return packHits();
+  const lead = who === 'lead', look = lead && !S.lead, groups = [added(), ...CHECKS], mine = (x) => common(x[0]) === lead, done = (l) => l.filter(ok).length;
+  const all = groups.flatMap((g) => g.items).filter(mine), must = all.filter((x) => x[2]);
+  const show = { all: () => true, must: (x) => x[2], left: (x) => !ok(x) }[packing];
+  const body = groups.map((g) => { const part = g.items.filter(mine), l = part.filter(show); return l.length ? `<h2>${g.group} <span class="sub">${look ? `${part.length}개` : `${done(part)}/${part.length}`}</span></h2>${l.map(packRow).join('')}` : ''; }).join('');
+  const note = look ? (done(all) ? `${all.length}개 중 <b>${done(all)}개</b>를 마쳤습니다.` : '5명이 함께 쓰는 것과 한 번만 하면 되는 일입니다. 보기만 할 수 있습니다.')
+    : `필수 <b>${must.length}개 중 ${done(must)}개</b>, 전체 ${all.length}개 중 ${done(all)}개를 마쳤습니다.`;
+  const group = (name, act, now, list, cls) => `<div class="${cls}" role="group" aria-label="${name}">${list.map(([k, n]) => `<button class="${now === k ? 'on' : ''}" aria-pressed="${now === k}" data-act="${act}" data-id="${k}">${n}</button>`).join('')}</div>`;
+  return `${group('누가', 'whose', who, [['mine', '내가 챙길 것'], ['lead', '공통으로 챙길 것']], 'who-tabs two')}
+    <p class="note" style="margin:.8rem 0">${note}</p>${group('보기', 'packing', packing, [['all', '전체'], ['must', '필수만'], ['left', '안 한 것만']], 'chips')}
+    ${look ? '' : `<p><button data-act="addCheck">${lead ? '공통 항목' : '내 준비물'} 직접 추가</button></p>`}
+    ${body || '<p>모두 마쳤습니다.</p>'}
+    ${lead ? `<h2>공통 항목 체크</h2><p class="sub" style="margin-bottom:.6rem">${S.lead ? '이 휴대폰에서 공통 항목을 체크할 수 있습니다.' : '공통 준비를 맡은 사람만 한 번 누르세요. 체크 칸이 나옵니다.'}</p><p><button data-act="leader">${S.lead ? '보기만 하기' : '공통 항목도 체크하기'}</button></p>` : ''}
+    <h2>가져가면 안 되는 것</h2><dl class="ban">${FORBIDDEN.map(([t, x]) => `<dt>${t}</dt><dd>${x}</dd>`).join('')}</dl>`;
+}
+let talkQ = '';
+function talkHits() {
+  const has = finder(talkQ, PHRASE_WORDS);
+  const list = PHRASES.map((g, i) => [g.group, phrases(i, ([ko, vi, say]) => has(ko, vi, say, g.group))]).filter((x) => x[1]);
   if (list.length) return list.map(([name, html]) => `<h2>${name}</h2>${html}`).join('');
   return `<p style="margin-top:1rem">‘${esc(talkQ)}’에 맞는 문장이 없습니다. 짧은 낱말로 찾아보세요.</p><p style="margin-top:.8rem"><a class="btn" href="https://translate.google.com/?sl=ko&tl=vi&op=translate&text=${encodeURIComponent(talkQ)}" target="_blank" rel="noopener">구글 번역에서 보기</a></p><p class="sub" style="margin-top:.4rem">구글 번역은 인터넷이 필요합니다.</p>`;
 }
@@ -375,22 +404,7 @@ const views = {
       <p class="sub" style="margin-top:1rem">나트랑에는 영사관이 없습니다. 호치민 총영사관이나 영사안전콜센터에 전화하세요. 연락처는 출발 전에 한 번 더 확인하세요.</p>`;
   },
   talk() { return `${back('베트남어 회화', '문장을 누르면 크게 보입니다. 한글 발음은 대략적인 표기입니다.')}<label class="f" style="margin:0">문장 찾기<input id="findTalk" type="search" value="${esc(talkQ)}" placeholder="예: 얼마, 화장실, 약" autocomplete="off" enterkeyhint="search"></label><div id="talkHits">${talkHits()}</div>`; },
-  check() {
-    const lead = who === 'lead', look = lead && !S.lead, groups = [added(), ...CHECKS], mine = (x) => common(x[0]) === lead, done = (l) => l.filter(ok).length;
-    const all = groups.flatMap((g) => g.items).filter(mine), must = all.filter((x) => x[2]);
-    const show = { all: () => true, must: (x) => x[2], left: (x) => !ok(x) }[packing];
-    const row = (x) => /^(add|my)-/.test(x[0]) && !look ? `<div class="own">${check(x)}<button data-act="delAdd" data-id="${esc(x[0])}" aria-label="${x[1]} 삭제">삭제</button></div>` : check(x);
-    const body = groups.map((g) => { const part = g.items.filter(mine), l = part.filter(show); return l.length ? `<h2>${g.group} <span class="sub">${look ? `${part.length}개` : `${done(part)}/${part.length}`}</span></h2>${l.map(row).join('')}` : ''; }).join('');
-    const note = look ? (done(all) ? `${all.length}개 중 <b>${done(all)}개</b>를 마쳤습니다.` : '5명이 함께 쓰는 것과 한 번만 하면 되는 일입니다. 보기만 할 수 있습니다.')
-      : `필수 <b>${must.length}개 중 ${done(must)}개</b>, 전체 ${all.length}개 중 ${done(all)}개를 마쳤습니다.`;
-    const group = (name, act, now, list, cls) => `<div class="${cls}" role="group" aria-label="${name}">${list.map(([k, n]) => `<button class="${now === k ? 'on' : ''}" aria-pressed="${now === k}" data-act="${act}" data-id="${k}">${n}</button>`).join('')}</div>`;
-    return `${back('준비물과 할 일')}${group('누가', 'whose', who, [['mine', '내가 챙길 것'], ['lead', '공통으로 챙길 것']], 'who-tabs two')}
-      <p class="note" style="margin:.8rem 0">${note}</p>${group('보기', 'packing', packing, [['all', '전체'], ['must', '필수만'], ['left', '안 한 것만']], 'chips')}
-      ${look ? '' : `<p><button data-act="addCheck">${lead ? '공통 항목' : '내 준비물'} 직접 추가</button></p>`}
-      ${body || '<p>모두 마쳤습니다.</p>'}
-      ${lead ? `<h2>공통 항목 체크</h2><p class="sub" style="margin-bottom:.6rem">${S.lead ? '이 휴대폰에서 공통 항목을 체크할 수 있습니다.' : '공통 준비를 맡은 사람만 한 번 누르세요. 체크 칸이 나옵니다.'}</p><p><button data-act="leader">${S.lead ? '보기만 하기' : '공통 항목도 체크하기'}</button></p>` : ''}
-      <h2>가져가면 안 되는 것</h2><dl class="ban">${FORBIDDEN.map(([t, x]) => `<dt>${t}</dt><dd>${x}</dd>`).join('')}</dl>`;
-  },
+  check() { return `${back('준비물과 할 일')}<label class="f" style="margin:0 0 .8rem">준비물 찾기<input id="findPack" type="search" value="${esc(packQ)}" placeholder="예: 우산, 약, 배터리" autocomplete="off" enterkeyhint="search"></label><div id="packs">${packs()}</div>`; },
   guide() { return `${back('여행 안내', `${CHECKED_AT}에 정리했습니다. 요금과 규정은 바뀔 수 있습니다.`)}${GUIDE.map(([t, ps, links = []]) => `<details><summary>${t}</summary><ul class="tips">${ps.map((p) => `<li>${p}</li>`).join('')}</ul>${links.map(([n, u]) => `<p><a class="btn" href="${u}" target="_blank" rel="noopener">${n}</a></p>`).join('')}</details>`).join('')}`; },
   share() {
     const on = share.secret(), mineOn = my.secret();
@@ -617,6 +631,7 @@ const acts = {
     numbered = k === 'number'; render(); document.querySelector(`[data-act=mapKind][data-id=${k}]`)?.focus({ preventScroll: true });
   },
   leader: () => { S.lead = !S.lead; save(); render(true); },
+  addFound() { const text = packQ.slice(0, 60); if (!text) return; S.myAdds.push({ id: 'my-' + uid(), text }); save(); render(); toast('내 준비물에 추가했습니다'); },
   addCheck: () => form('addCheck', '', who === 'lead' ? '공통 항목 추가' : '내 준비물 추가', field('text', '무엇을 챙길까요?', '', 'required maxlength="60" autocomplete="off"')),
   delAdd(id) { if (!confirm('이 항목을 삭제할까요?')) return; for (const k of ['adds', 'myAdds']) S[k] = S[k].filter((x) => x.id !== id); delete S.checks[id]; delete S.mine[id]; save(); render(); },
   check(id, el) { (common(id) ? S.checks : S.mine)[id] = el.checked; save(); render(); },
@@ -865,6 +880,7 @@ document.addEventListener('change', (e) => {
   if (e.target.id === 'file' && e.target.files[0]) importFile(e.target);
 });
 document.addEventListener('input', (e) => {
+  if (e.target.id === 'findPack') { packQ = e.target.value.trim(); $('#packs').innerHTML = packs(); }
   if (e.target.id === 'findTalk') { talkQ = e.target.value.trim(); $('#talkHits').innerHTML = talkHits(); }
   if (e.target.id === 'find') { F.q = e.target.value.trim(); $('#hits').innerHTML = hits(); drawPlaces(); }
   if (e.target.id === 'cv') { const n = number(e.target.value); $('#ck').value = n > 0 ? won(n * S.rate / 100) : ''; }
@@ -907,7 +923,7 @@ function invited() {
   if (!link) return;
   history.replaceState(null, '', '#today'); render(true); askJoin(link);
 }
-addEventListener('hashchange', () => { if (sheet.open) close(); if (readLink(location.hash)) return invited(); render(true); });
+addEventListener('hashchange', () => { packQ = ''; if (sheet.open) close(); if (readLink(location.hash)) return invited(); render(true); });
 // 다른 휴대폰에서 바뀐 것을 반영한다
 function refresh() {
   const a = document.activeElement;
