@@ -9,11 +9,11 @@ const hex = (buf) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart
 export const validKey = (k) => /^[A-Za-z0-9_-]{32}$/.test(k ?? '');
 const newKey = () => b64(crypto.getRandomValues(new Uint8Array(24)));
 
-async function keys(secret, room) {
+async function keys(secret) {
   const base = await crypto.subtle.importKey('raw', un64(secret), 'HKDF', false, ['deriveBits', 'deriveKey']);
   const opt = (info) => ({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(), info: enc.encode(info) });
   return {
-    url: `${DB}/trips/${hex(await crypto.subtle.deriveBits(opt(room), base, 128))}/r.json`,
+    url: `${DB}/trips/${hex(await crypto.subtle.deriveBits(opt('room'), base, 128))}.json`,
     aes: await crypto.subtle.deriveKey(opt('data'), base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']),
     mac: await crypto.subtle.deriveKey(opt('name'), base, { name: 'HMAC', hash: 'SHA-256', length: 256 }, false, ['sign']),
     ids: new Map(),
@@ -65,7 +65,7 @@ function patchMine(S, name, json) {
   if (name.startsWith('mine/')) { if (json != null) S.mine[name.slice(5)] = true; else delete S.mine[name.slice(5)]; }
 }
 
-// 나중에 생긴 기록. 예전 버전 앱이 모르는 기록을 지우지 못하게 방을 따로 쓴다
+// 나중에 생긴 기록. 예전 버전 앱이 모르는 기록을 지우지 못하게 다른 칸(p)에 둔다
 const splitPlus = (S) => new Map([...S.kin.map((x) => ['kin/' + x.id, stable(x)]), ...S.adds.map((x) => ['add/' + x.id, stable(x)]), ...(S.budget ? [['budget', stable(S.budget)]] : [])]);
 const splitMyPlus = (S) => new Map(S.myAdds.map((x) => ['myadd/' + x.id, stable(x)]));
 function patchPlus(S, name, json) {
@@ -77,16 +77,33 @@ function patchPlus(S, name, json) {
 }
 
 // ---------- 주고받기 ----------
+// 서버에는 r(처음부터 있던 기록)과 p(나중에 생긴 기록) 두 칸이 있고, 연결은 하나로 둘을 함께 듣는다.
+// 저장소는 브라우저 하나당 동시 연결이 6개까지라서, 탭이 여러 개면 한 탭만 연결하고 나머지는 localStorage로 맞춘다.
+const PLUS = ['kin', 'add', 'budget', 'myadd'], kindOf = (name) => name.split('/')[0];
+// 서버가 보낸 조각을 [칸/번호, 기록] 목록으로 편다
+function flat(path, data, out = []) {
+  if (path.length >= 2) out.push([path.slice(0, 2).join('/'), path.length === 2 ? data : undefined]);
+  else for (const [n, v] of Object.entries(data ?? {})) flat([...path, ...n.split('/').filter(Boolean)], v, out);
+  return out;
+}
 // kinds: 이 버전이 아는 기록 종류. 모르는 것은 건드리지 않는다
-function channel(STORE, split, patch, room, kinds) {
-// base: 서버와 마지막으로 맞춘 내용 { 기록 번호: [이름, 내용] }. 지금 내용과 다르면 아직 보내지 않은 것이다
+function channel(STORE, split, patch, kinds) {
+// base: 서버와 마지막으로 맞춘 내용 { 칸/번호: [이름, 내용] }. 지금 내용과 다르면 아직 보내지 않은 것이다
 let app, conf = null, k = null, es = null, ready = false, heard = 0, sending = false, timer = 0, chain = Promise.resolve(), run = 0;
+let leader = false, asking = false, release = null, resting = 0;
 const keep = () => { try { localStorage.setItem(STORE, JSON.stringify(conf)); } catch { /* 저장소를 쓸 수 없음 */ } };
 const secret = () => conf?.key ?? null;
+function read(text) {
+  try {
+    const c = JSON.parse(text);
+    if (!validKey(c?.key) || !c.base) return null;
+    return { key: c.key, base: Object.fromEntries(Object.entries(c.base).map(([id, v]) => [id.includes('/') ? id : 'r/' + id, v])) };
+  } catch { return null; }
+}
 function status() {
   if (!conf) return 'off';
   if (!navigator.onLine) return 'offline';
-  return ready ? (changed().length || sending ? 'sending' : 'on') : 'connecting';
+  return ready || !leader ? (changed().length || sending ? 'sending' : 'on') : 'connecting';
 }
 function changed() {
   const mine = split(app.get()), old = new Map(Object.values(conf.base));
@@ -98,14 +115,14 @@ async function receive(entries, whole) {
   // 먼저 모두 풀어 두고, 비교와 반영은 끊김 없이 한 번에 한다. 그 사이 내가 고친 것을 덮지 않기 위해서다
   const me = conf, got = [];
   for (const [id, rec] of entries) {
-    try { got.push([id, rec?.v ? await unseal(k, rec.v) : null]); } catch { got.push([id]); } // 열쇠가 다른 기록은 무시
+    try { got.push([id, rec?.v ? await unseal(k, rec.v) : rec === undefined ? undefined : null]); } catch { got.push([id]); } // 열쇠가 다른 기록은 무시
   }
   if (me !== conf) return;
   const mine = split(app.get()), take = [], seen = new Set();
   for (const [id, rec] of got) {
     seen.add(id);
     const old = conf.base[id], name = rec?.[0] ?? old?.[0], json = rec?.[1] ?? null;
-    if (rec === undefined || !name || !kinds.includes(name.split('/')[0])) continue;
+    if (rec === undefined || !name || !kinds.includes(kindOf(name))) continue;
     const now = mine.get(name) ?? null;
     if (now === (old?.[1] ?? null) && now !== json) take.push([name, json]); // 아직 못 보낸 내 변경은 지킨다
     if (json == null) delete conf.base[id]; else conf.base[id] = [name, json];
@@ -117,31 +134,44 @@ async function receive(entries, whole) {
 }
 function onEvent(e, mark) {
   heard = Date.now();
-  const { path, data } = JSON.parse(e.data);
+  const { path, data } = JSON.parse(e.data), parts = path.split('/').filter(Boolean), whole = !parts.length && e.type === 'put';
   chain = chain.then(async () => {
     if (mark !== run || !conf) return;
-    const parts = path.split('/').filter(Boolean);
-    if (!parts.length && e.type === 'put') {
-      if (!data) conf.base = {}; // 서버가 비었으면 지우지 않고 내 것을 다시 올린다
-      else await receive(Object.entries(data), true);
-      ready = true;
-    } else if (!parts.length) await receive(Object.entries(data ?? {}), false);
-    else if (parts.length === 1) await receive([[parts[0], data]], false);
+    if (whole && !data) conf.base = {}; // 서버가 비었으면 지우지 않고 내 것을 다시 올린다
+    else await receive(flat(parts, data), whole);
+    if (whole) ready = true;
     tell(); later(0);
   }).catch(() => {});
 }
+function cut() { run++; es?.close(); es = null; ready = false; }
 function connect() {
-  es?.close(); ready = false; heard = Date.now();
-  if (!conf || !k) return;
-  const mark = ++run;
+  cut(); heard = Date.now();
+  if (!conf || !k || !leader) return;
+  const mark = run;
   es = new EventSource(k.url);
   for (const t of ['put', 'patch']) es.addEventListener(t, (e) => onEvent(e, mark));
   es.addEventListener('keep-alive', () => { heard = Date.now(); });
   es.onerror = () => { if (mark === run) { ready = false; tell(); } };
   tell();
 }
+// 이 브라우저에서 연결을 맡을 탭을 정한다. 맡은 탭이 닫히거나 가려지면 보고 있는 다른 탭이 이어받는다
+function lead() {
+  if (!conf || document.hidden) return;
+  if (leader) return connect();
+  if (!navigator.locks) { leader = true; return connect(); }
+  if (asking) return;
+  asking = true;
+  navigator.locks.request(STORE, () => {
+    asking = false;
+    if (!conf || document.hidden) return;
+    leader = true; connect();
+    return new Promise((done) => { release = done; });
+  }).catch(() => { asking = false; });
+}
+function rest() { cut(); leader = false; release?.(); release = null; }
+
 async function flush() {
-  if (!conf || !ready || sending || !navigator.onLine) return;
+  if (!conf || !leader || !ready || sending || !navigator.onLine) return;
   const list = changed();
   if (!list.length) return;
   sending = true; tell();
@@ -149,75 +179,66 @@ async function flush() {
   try {
     const body = {}, done = [];
     for (const [name, json] of list) {
-      const id = await idOf(k, name);
+      const id = (PLUS.includes(kindOf(name)) ? 'p/' : 'r/') + await idOf(k, name);
       body[id] = json == null ? null : { v: await seal(k, name, json) };
       done.push([id, name, json, conf.base[id]?.[1]]);
     }
-    const res = await fetch(k.url + '?print=silent', { method: 'PATCH', body: JSON.stringify(body) });
+    const res = await fetch(k.url + '?print=silent', { method: 'PATCH', body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
     if (!res.ok) throw new Error(res.status);
     if (me === conf) {
       for (const [id, name, json, was] of done) if (conf.base[id]?.[1] === was) { if (json == null) delete conf.base[id]; else conf.base[id] = [name, json]; }
       keep();
     }
     sending = false; later(50);
-  } catch { sending = false; later(8000); }
+  } catch { sending = false; later(4000); }
   tell();
 }
 function later(ms = 300) { clearTimeout(timer); timer = setTimeout(flush, ms); }
 const touch = () => { if (conf) { tell(); later(); } };
 
-async function start(key = newKey()) { conf = { key, base: {} }; k = await keys(key, room); keep(); connect(); }
+async function start() { conf = { key: newKey(), base: {} }; k = await keys(conf.key); keep(); lead(); }
 // 올라와 있는 것을 받아 이 기기의 내용을 바꾼다. 아직 올라온 것이 없으면 false
-// merge면 이 기기에만 있던 것을 지우지 않고 합친다
+// merge면 이 기기에만 있던 것을 지우지 않고 합친다. 연락처와 직접 추가한 것은 언제나 합친다
 async function join(key, merge = false) {
-  const nk = await keys(key, room), res = await fetch(nk.url);
+  const nk = await keys(key), res = await fetch(nk.url);
   if (!res.ok) throw new Error(res.status);
-  const data = await res.json();
-  if (!data) return false;
   const base = {};
-  for (const [id, rec] of Object.entries(data)) { try { base[id] = await unseal(nk, rec.v); } catch { /* 읽을 수 없는 기록 */ } }
+  for (const [id, rec] of flat([], await res.json())) { try { const got = await unseal(nk, rec.v); if (kinds.includes(kindOf(got[0]))) base[id] = got; } catch { /* 읽을 수 없는 기록 */ } }
   if (!Object.keys(base).length) return false;
   const theirs = new Map(Object.values(base)), mine = split(app.get());
   conf = null; // 바꾸는 동안 예전 공유로 보내지 않는다
-  app.apply([...[...mine.keys()].filter((n) => !merge && !theirs.has(n)).map((n) => [n, null]), ...theirs], true);
-  conf = { key, base }; k = nk; keep(); connect();
+  app.apply([...[...mine.keys()].filter((n) => !merge && !theirs.has(n) && !PLUS.includes(kindOf(n))).map((n) => [n, null]), ...theirs], true);
+  conf = { key, base }; k = nk; keep(); lead();
   return true;
 }
-function leave() { conf = null; k = null; run++; es?.close(); es = null; ready = false; clearTimeout(timer); try { localStorage.removeItem(STORE); } catch { /* 없음 */ } tell(); }
+function leave() { conf = null; k = null; rest(); clearTimeout(timer); try { localStorage.removeItem(STORE); } catch { /* 없음 */ } tell(); }
 
 async function init(hooks) {
   app = hooks;
-  try { const c = JSON.parse(localStorage.getItem(STORE)); if (validKey(c?.key) && c.base) conf = c; } catch { /* 공유하지 않음 */ }
-  addEventListener('online', () => connect());
+  conf = read(localStorage.getItem(STORE));
+  addEventListener('online', lead);
   addEventListener('offline', tell);
-  // 화면을 껐다 켜면 연결이 끊겨 있을 수 있다
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && conf && (Date.now() - heard > 40000 || es?.readyState === 2)) connect(); });
-  setInterval(() => { if (!document.hidden && conf && navigator.onLine && (Date.now() - heard > 75000 || es?.readyState === 2)) connect(); }, 10000);
-  if (conf) { k = await keys(conf.key, room); connect(); }
+  // 안 보는 탭은 잠시 뒤 연결을 쉰다. 화면을 껐다 켜면 연결이 끊겨 있을 수 있어 다시 잇는다
+  document.addEventListener('visibilitychange', () => {
+    clearTimeout(resting);
+    if (document.hidden) resting = setTimeout(rest, 10000);
+    else if (!leader || !es || es.readyState === 2 || Date.now() - heard > 40000) lead();
+  });
+  addEventListener('pagehide', rest);
+  addEventListener('pageshow', (e) => { if (e.persisted) lead(); });
+  setInterval(() => { if (!document.hidden && conf && navigator.onLine && leader && (!es || es.readyState === 2 || Date.now() - heard > 75000)) connect(); }, 10000);
+  // 같은 브라우저의 다른 탭이 연결하거나 끊거나 새로 받은 것을 따라간다
+  addEventListener('storage', async (e) => {
+    if (e.key !== STORE) return;
+    const c = e.newValue && read(e.newValue);
+    if (!c) { conf = null; k = null; rest(); return tell(); }
+    if (c.key === conf?.key) { if (!leader) { conf = c; tell(); } return; }
+    conf = c; k = await keys(c.key); lead(); tell();
+  });
+  if (conf) { k = await keys(conf.key); lead(); }
 }
 return { secret, status, touch, start, join, leave, init, patch };
 }
-// 같은 열쇠를 쓰는 두 방을 하나처럼 다룬다
-function pair(a, b) {
-  const both = {
-    secret: a.secret,
-    status: () => a.status() === 'on' ? b.status() : a.status(),
-    touch() { a.touch(); b.touch(); },
-    async start() { await a.start(); await b.start(a.secret()); },
-    async join(key, merge) { if (!await a.join(key, merge)) return false; if (!await b.join(key, merge)) await b.start(key); return true; },
-    leave() { a.leave(); b.leave(); },
-    patch(S, n, v) { a.patch(S, n, v); b.patch(S, n, v); },
-    async init(hooks) {
-      const h = { ...hooks, onStatus: () => hooks.onStatus(both.status()) };
-      await Promise.all([a.init(h), b.init(h)]);
-      if (a.secret() && b.secret() !== a.secret()) await b.start(a.secret()); // 예전 버전에서 이미 연결한 기기
-    },
-  };
-  return both;
-}
-export const family = pair(
-  channel('vietnam-trip-share', splitFamily, patchFamily, 'room', ['day', 'item', 'book', 'exp', 'checks', 'done', 'set']),
-  channel('vietnam-trip-share2', splitPlus, patchPlus, 'room2', ['kin', 'add', 'budget']));
-export const mine = pair(
-  channel('vietnam-trip-mine', splitMine, patchMine, 'room', ['me', 'lead', 'mine']),
-  channel('vietnam-trip-mine2', splitMyPlus, patchPlus, 'room2', ['myadd']));
+const both = (a, b) => (S) => new Map([...a(S), ...b(S)]), then = (a, b) => (S, n, v) => { a(S, n, v); b(S, n, v); };
+export const family = channel('vietnam-trip-share', both(splitFamily, splitPlus), then(patchFamily, patchPlus), ['day', 'item', 'book', 'exp', 'checks', 'done', 'set', 'kin', 'add', 'budget']);
+export const mine = channel('vietnam-trip-mine', both(splitMine, splitMyPlus), then(patchMine, patchPlus), ['me', 'lead', 'mine', 'myadd']);

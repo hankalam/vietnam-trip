@@ -920,6 +920,12 @@ const hooks = (ch, el) => ({
 });
 share.init(hooks(share, '#sync'));
 my.init(hooks(my, '#mysync'));
+// 같은 브라우저의 다른 탭에서 고친 것을 따라간다
+addEventListener('storage', (e) => {
+  if (e.key !== KEY || !e.newValue) return;
+  try { const s = JSON.parse(e.newValue); if (!valid(s)) return; S = party(s); } catch { return; }
+  refresh(); share.touch(); my.touch();
+});
 const tick = () => { if (!document.hidden && !sheet.open && current() === 'today' && shownMinute !== nowTime()) render(); };
 document.addEventListener('visibilitychange', tick);
 setInterval(tick, 20000);
