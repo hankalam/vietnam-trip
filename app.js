@@ -225,7 +225,7 @@ const added = () => ({ group: '직접 추가한 것', items: [...S.adds, ...S.my
 const check = (x) => common(x[0]) && !chief()
   ? `<div class="look${ok(x) ? ' got' : ''}"><span class="mark" aria-hidden="true">${ok(x) ? '✓' : ''}</span><span class="sr">${ok(x) ? '완료' : '아직 안 함'}</span>${whatOf(x)}</div>`
   : `<label class="chk todo${skipped(x) ? ' skip' : ''}"><input type="checkbox" data-act="check" data-id="${x[0]}" ${ok(x) ? 'checked' : ''} ${skipped(x) ? 'disabled' : ''}>${whatOf(x)}</label>`;
-const phrases = (g, show = () => true) => PHRASES[g].items.map(([ko, vi, say], i) => !show(PHRASES[g].items[i]) ? '' : `<button class="ph" data-act="phrase" data-id="${g}-${i}"><span class="sub">${ko}</span><b lang="vi">${vi}</b><span class="sub">${say}</span></button>`).join('');
+const phrases = (g, show = () => true) => PHRASES[g].items.map(([ko, vi, say], i) => !show(PHRASES[g].items[i]) ? '' : `<div class="ph"><p><span class="sub">${ko}</span><b lang="vi">${vi}</b><span class="sub">${say}</span></p><button class="say" data-act="speak" data-id="${g}-${i}" aria-label="${ko} 베트남어로 듣기">${icon('sound')}</button></div>`).join('');
 const hot = '<span class="tag hot">시간 미확정</span>';
 
 function itemRow({ it, leg, late, start, no, spot }) {
@@ -475,6 +475,7 @@ const PURSE = {
 
 // 전체 일정에 쓰는 그림: 선으로 그린 아이콘과 날짜마다 사진 한 장
 const ICONS = {
+  sound: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>',
   food: '<path d="M6 3v6a2.500 2.500 0 0 0 5 0V3M8.500 11.500V21M17.500 21v-7H14c0-5 1-9 3.500-11z"/>', cafe: '<path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10.500h1.500a2.500 2.500 0 0 1 0 5H16M8.500 3v2.500M12.500 3v2.500"/>',
   sight: '<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13.200" r="3.200"/>', spa: '<path d="M12 19c-5 0-8.500-2.500-9.500-7 3 0 5 .8 6.700 2.600C9.300 11 10.300 8 12 5c1.700 3 2.700 6 2.800 9.600C16.500 12.800 18.500 12 21.500 12c-1 4.500-4.500 7-9.500 7z"/>',
   shop: '<path d="M5 8h14l-1 12.500H6zM9 10.500V7a3 3 0 0 1 6 0v3.500"/>', bed: '<path d="M3 6v13M3 16h18v3M21 16v-2.500a3 3 0 0 0-3-3h-7V16"/><circle cx="7" cy="12" r="1.800"/>', car: '<path d="M4 17v-4l2-6h12l2 6v4zM4 13h16M7 17v2M17 17v2"/>',
@@ -543,7 +544,7 @@ const views = {
     const list = days.map(day).join('');
     return `<p style="padding-top:calc(.8rem + env(safe-area-inset-top))"><a class="btn" href="#today">오늘로</a></p>${head('전체 일정', '날짜를 누르면 그날의 자세한 일정이 열립니다.')}${cost ? `<p class="note" style="margin-top:.8rem">5명 입장료·식사·마사지 <b>약 ${about(cost)}</b>. 교통비, 숙소, 쇼핑은 빠진 어림값입니다.</p>` : ''}<ul class="wlist">${list}</ul>
       <div class="row" style="margin-top:1rem"><a class="btn grow" href="#plans">비 올 때 일정(2안)과 비교</a></div>
-      <details><summary>사진 출처</summary><p class="sub">${[...pics].map((n) => `${esc(IMAGES[n].cap)}: <a href="${esc(IMAGES[n].src)}" target="_blank" rel="noopener">${esc(IMAGES[n].by)}</a>, ${esc(IMAGES[n].lic)}`).join('<br>')}</p></details>`;
+      <details><summary>사진 출처</summary><p class="sub">${[...pics].filter((n) => mustCredit(IMAGES[n])).map((n) => `${esc(IMAGES[n].cap)}: <a href="${esc(IMAGES[n].src)}" target="_blank" rel="noopener">${esc(IMAGES[n].by)}</a>, ${esc(IMAGES[n].lic)}`).join('<br>')}</p></details>`;
   },
 
   // 열흘의 1안과 2안을 나란히 보여준다
@@ -597,7 +598,7 @@ const views = {
       <h2>급할 때 쓰는 말</h2>${phrases(PHRASES.length - 1)}
       <p class="sub" style="margin-top:1rem">나트랑에는 영사관이 없습니다. 호치민 총영사관이나 영사안전콜센터에 전화하세요. 연락처는 출발 전에 한 번 더 확인하세요.</p>`;
   },
-  talk() { return `${back('베트남어 회화', '문장을 누르면 크게 보입니다. 한글 발음은 대략적인 표기입니다.')}<label class="f" style="margin:0">문장 찾기<input id="findTalk" type="search" value="${esc(talkQ)}" placeholder="예: 얼마, 화장실, 약" autocomplete="off" enterkeyhint="search"></label><div id="talkHits">${talkHits()}</div>`; },
+  talk() { return `${back('베트남어 회화', '오른쪽 스피커를 누르면 바로 들립니다. 한글 발음은 대략적인 표기입니다.')}<label class="f" style="margin:0">문장 찾기<input id="findTalk" type="search" value="${esc(talkQ)}" placeholder="예: 얼마, 화장실, 약" autocomplete="off" enterkeyhint="search"></label><div id="talkHits">${talkHits()}</div>`; },
   check() { return `${back('준비물과 할 일')}<label class="f" style="margin:0 0 .8rem">준비물 찾기<input id="findPack" type="search" value="${esc(packQ)}" placeholder="예: 우산, 약, 배터리" autocomplete="off" enterkeyhint="search"></label><div id="packs">${packs()}</div>`; },
   guide() { return `${back('여행 안내', `${CHECKED_AT}에 정리했습니다. 요금과 규정은 바뀔 수 있습니다.`)}${GUIDE.map(([t, ps, links = []]) => `<details><summary>${t}</summary><ul class="tips">${ps.map((p) => `<li>${p}</li>`).join('')}</ul>${links.map(([n, u]) => `<p><a class="btn" href="${u}" target="_blank" rel="noopener">${n}</a></p>`).join('')}</details>`).join('')}`; },
   share() {
@@ -709,6 +710,7 @@ function render(top = false) {
   // 같은 구글 동선이면 지도는 그대로 두고 앞뒤만 새로 그린다(다시 불러오지 않게)
   const next = document.createElement('template');
   next.innerHTML = views[v]();
+  if (next.querySelector('.say')) loadClips();
   const kept = $('#view > #slot[data-key]'), incoming = next.content.querySelector('#slot[data-key]');
   if (kept && incoming && kept.dataset.key === incoming.dataset.key && incoming.parentNode === next.content) {
     const all = [...next.content.childNodes], i = all.indexOf(incoming);
@@ -794,12 +796,61 @@ history.scrollRestoration = 'manual';
 if (history.state?.sheet) history.replaceState(null, '');
 sheet.addEventListener('close', unwind);
 addEventListener('popstate', () => {
+  if (viewer.open) { unwinding = false; if (!history.state?.photo) viewer.close(); return; } // 사진만 닫고 상세는 남긴다
   const ours = unwinding; unwinding = false;
   if (history.state?.sheet) return unwind();
   if (!sheet.open) return;
   if (ours) history.pushState({ sheet: true }, ''); // 되돌리는 사이 다른 상세가 열렸다
   else close();
 });
+
+// 사진 크게 보기. 좌우로 넘기고, 닫기나 뒤로 가기, 아래로 쓸기로 닫는다
+const viewer = $('#viewer');
+let figsNow = null;
+const slideAt = () => { const t = viewer.querySelector('.slides'); return Math.round(t.scrollLeft / t.clientWidth); };
+const slideTo = (i, behavior = 'smooth') => { const t = viewer.querySelector('.slides'); t.scrollTo({ left: i * t.clientWidth, behavior }); };
+function showPhotos(el) {
+  const figs = [...(el.closest('.gallery') ?? el.closest('figure').parentNode).querySelectorAll('figure')], n = figs.length;
+  figsNow = figs;
+  viewer.innerHTML = `<div class="vtop"><span class="vno" role="status"></span><button data-v="close" aria-label="사진 닫기">✕</button></div>
+    <div class="slides" tabindex="0">${figs.map((f) => `<figure><div><img src="${f.querySelector('img').getAttribute('src')}" alt="${esc(f.querySelector('img').alt)}"></div><figcaption>${f.querySelector('figcaption').innerHTML}</figcaption></figure>`).join('')}</div>
+    ${n > 1 ? '<button class="vgo" data-v="prev" aria-label="이전 사진">‹</button><button class="vgo next" data-v="next" aria-label="다음 사진">›</button>' : ''}`;
+  viewer.showModal();
+  history.pushState({ sheet: sheet.open, photo: true }, '');
+  const count = () => {
+    const i = slideAt();
+    viewer.querySelector('.vno').textContent = n > 1 ? `${i + 1} / ${n}` : '';
+    viewer.querySelector('[data-v=prev]')?.toggleAttribute('disabled', i === 0);
+    viewer.querySelector('[data-v=next]')?.toggleAttribute('disabled', i === n - 1);
+  };
+  viewer.querySelector('.slides').addEventListener('scroll', count, { passive: true });
+  slideTo(figs.indexOf(el.closest('figure')), 'instant'); count();
+  viewer.querySelector('.slides').focus();
+}
+viewer.addEventListener('click', (e) => {
+  const v = e.target.closest('[data-v]')?.dataset.v;
+  if (v === 'close') viewer.close();
+  else if (v) slideTo(slideAt() + (v === 'next' ? 1 : -1));
+});
+viewer.addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  e.preventDefault(); slideTo(slideAt() + (e.key === 'ArrowRight' ? 1 : -1));
+});
+let pull = null;
+viewer.addEventListener('touchstart', (e) => { pull = e.touches.length === 1 && (window.visualViewport?.scale ?? 1) < 1.05 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+viewer.addEventListener('touchend', (e) => {
+  const t = e.changedTouches[0];
+  if (pull && t.clientY - pull.y > 80 && Math.abs(t.clientX - pull.x) < 60) viewer.close();
+  pull = null;
+});
+viewer.addEventListener('close', () => {
+  // 크게 본 마지막 사진이 작은 사진 줄에서도 보이게 맞춘다
+  const g = figsNow?.[0]?.closest('.gallery.many'), f = figsNow?.[slideAt()];
+  if (g && f) g.scrollTo({ left: f.offsetLeft - figsNow[0].offsetLeft, behavior: 'instant' });
+  viewer.innerHTML = ''; figsNow = null;
+  if (history.state?.photo && !unwinding) { unwinding = true; history.back(); }
+});
+addEventListener('resize', () => { if (viewer.open) slideTo(slideAt(), 'instant'); });
 
 // 아래로 끌어 닫기. 맨 위까지 올린 상태에서 끌거나, 위쪽 손잡이를 끌면 된다.
 // 기사님께 보여주는 전체 화면과 입력 중인 양식은 실수로 닫히지 않게 뺀다.
@@ -867,11 +918,13 @@ const ORIGIN = Object.fromEntries([...DAYS, ...PLAN_B].flatMap((d) => d.items.ma
 // 그곳 사진 뒤에 주변 풍경을 잇는다. 주변 풍경은 이름 앞에 ~를 붙여 구분한다
 const photosOf = (id) => [...(PHOTOS[id] ?? []), ...(NEAR[id] ?? []).map((n) => '~' + n)];
 const itemPhotos = (it) => ITEM_PHOTOS[it.like ?? it.id] && it.p === ORIGIN[it.id] ? ITEM_PHOTOS[it.like ?? it.id] : photosOf(it.stay ? booking(it.stay)?.pid : it.p);
+// CC BY, CC BY-SA 사진은 촬영자와 조건 표시가 의무다. 저작권이 없는 사진(CC0, 퍼블릭 도메인)만 생략한다
+const mustCredit = (f) => f.lic.startsWith('CC BY');
 function gallery(names) {
   if (!names?.length) return '';
   return `${names.length > 1 ? `<p class="sub count">사진 ${names.length}장. 옆으로 넘겨 보세요.</p>` : ''}<div class="gallery${names.length > 1 ? ' many' : ''}" ${names.length > 1 ? 'tabindex="0" role="group" aria-label="사진"' : ''}>${names.map((name) => {
     const near = name[0] === '~', n = near ? name.slice(1) : name, f = IMAGES[n];
-    return `<figure class="photo"><img src="img/${n}.webp" width="${f.w}" height="${f.h}" alt="${esc(f.cap)}"><figcaption>${f.ex ? `<b>${esc(f.cap)} 예시이며 이곳 사진이 아닙니다.</b>` : near ? `<b>주변 풍경: ${esc(f.cap)}</b>` : esc(f.cap)}<br>사진: <a href="${esc(f.src)}" target="_blank" rel="noopener">${esc(f.by)}</a>, ${f.licUrl ? `<a href="${esc(f.licUrl)}" target="_blank" rel="noopener">${esc(f.lic)}</a>` : esc(f.lic)}</figcaption></figure>`;
+    return `<figure class="photo"><button class="zoom" data-act="photo" aria-label="${esc(f.cap)} 사진 크게 보기"><img src="img/${n}.webp" width="${f.w}" height="${f.h}" alt="${esc(f.cap)}"></button><figcaption>${f.ex ? `<b>${esc(f.cap)} 예시이며 이곳 사진이 아닙니다.</b>` : near ? `<b>주변 풍경: ${esc(f.cap)}</b>` : esc(f.cap)}${!mustCredit(f) ? '' : `<br>사진: <a href="${esc(f.src)}" target="_blank" rel="noopener">${esc(f.by)}</a>, ${f.licUrl ? `<a href="${esc(f.licUrl)}" target="_blank" rel="noopener">${esc(f.lic)}</a>` : esc(f.lic)}`}</figcaption></figure>`;
   }).join('')}</div>`;
 }
 const rateLine = (id) => stars(id) && `<p class="rated">${stars(id)} <span class="sub">${RATED_AT} 구글 기준</span></p>`;
@@ -906,6 +959,19 @@ function askText() {
   const q = $('#ask-q').value.trim();
   if (!q) { toast('질문을 적어 주세요'); $('#ask-q').focus(); return ''; }
   return `${q}\n\n${asking.context}\n\n조건: 오래 걷기 어렵고, 낮에 한 번은 쉬어야 합니다. 영업시간이나 가격은 출처와 함께 알려주고, 확실하지 않으면 그렇다고 말해주세요.`;
+}
+
+// 회화 음성: 베트남어 문장 → 소리 파일. 누르는 즉시 나오도록 회화 화면을 열 때 미리 불러 둔다
+const VOICE_FILE = 'voice/vi-1.json', player = new Audio();
+let clips = null, clipJob = null;
+const loadClips = () => clipJob ??= fetch(VOICE_FILE).then((res) => { if (!res.ok) throw Error(res.status); return res.json(); }).then(async (all) => {
+  const made = {};
+  for (const [vi, b64] of Object.entries(all)) made[vi] = URL.createObjectURL(new Blob([Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0))], { type: 'audio/mpeg' }));
+  return clips = made;
+}).catch(() => { clipJob = null; return {}; });
+function hush() {
+  player.pause(); window.speechSynthesis?.cancel();
+  document.querySelectorAll('.say.on').forEach((x) => x.classList.remove('on'));
 }
 
 const acts = {
@@ -1020,17 +1086,25 @@ const acts = {
     if (!p) return;
     open(`<p class="addr" lang="vi">Xin chào! Cho tôi đến địa chỉ này:</p><h2 id="sheet-title" class="big" lang="vi">${esc(p.vi)}</h2><p class="addr" lang="vi">${esc(p.addr)}</p><p class="addr" lang="vi" style="margin-top:1rem">Cảm ơn!</p><p class="sub" style="margin-top:1rem">안녕하세요, 이 주소로 가주세요. 감사합니다.</p><div class="row push"><button class="btn main grow" data-act="close">닫기</button></div>`, true);
   },
-  phrase(id) {
-    const [g, i] = id.split('-').map(Number), [ko, vi, say] = PHRASES[g].items[i];
-    open(`<p class="sub">${ko}</p><h2 id="sheet-title" class="big" lang="vi">${vi}</h2><p class="addr">${say}</p><p class="sub novoice" role="status"></p><div class="row push"><button class="grow" data-act="speak" data-id="${id}">소리로 듣기</button><button class="btn main grow" data-act="close">닫기</button></div>`, true);
-  },
-  speak(id) {
-    const [g, i] = id.split('-').map(Number);
+  photo(id, el) { showPhotos(el); },
+  async speak(id, el) {
+    const [g, i] = id.split('-').map(Number), vi = PHRASES[g].items[i][1], again = el.classList.contains('on');
+    hush();
+    if (again) return; // 나오는 중에 다시 누르면 멈춘다
+    el.classList.add('on');
+    const clip = (clips ?? await loadClips())[vi];
+    if (!el.classList.contains('on')) return; // 불러오는 사이 다른 문장을 눌렀다
+    if (clip) {
+      player.src = clip; player.onended = hush;
+      try { await player.play(); } catch (err) { if (err.name !== 'AbortError') { hush(); toast('소리를 내지 못했습니다. 다시 눌러 주세요.'); } }
+      return;
+    }
+    // 만들어 둔 음성이 없으면 휴대폰에 있는 베트남어 음성으로 읽는다
     const voice = window.speechSynthesis?.getVoices().find((v) => v.lang.toLowerCase().startsWith('vi'));
-    if (!voice) { sheet.querySelector('.novoice').textContent = '이 휴대폰에서 베트남어 음성을 찾지 못했습니다. 화면을 보여주세요.'; return; }
-    const u = new SpeechSynthesisUtterance(PHRASES[g].items[i][1].replace(/\s*\(.*?\)/g, ''));
-    u.voice = voice; u.lang = voice.lang; u.rate = .8;
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    if (!voice) { hush(); toast('음성을 받지 못했습니다. 인터넷에 연결한 뒤 다시 눌러 주세요.'); return; }
+    const u = new SpeechSynthesisUtterance(vi.replace(/\s*\(.*?\)/g, ''));
+    u.voice = voice; u.lang = voice.lang; u.rate = .8; u.onend = () => { if (el.classList.contains('on')) hush(); };
+    speechSynthesis.speak(u);
   },
   booking(id) {
     const b = id && booking(id);
