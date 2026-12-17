@@ -268,7 +268,7 @@ const views = {
     const day = S.days.find((d) => d.date === selected);
     const swap = ['dn', 'nt'].includes(day.area), rows = schedule(day);
     return `${head('일정')}<div class="days">${S.days.map((d) => `<button data-act="day" data-id="${d.date}" ${d.date === selected ? 'aria-current="date"' : ''} aria-label="${label(d.date)} ${esc(d.city)}"><small>${wk(d.date)}</small>${at(d.date).getDate()}</button>`).join('')}</div>
-      <p class="sub" style="margin-top:.8rem">${label(day.date)} · ${esc(day.city)}</p><h2 style="margin:.1rem 0 .6rem;font-size:1.4rem">${esc(day.title)}</h2>
+      <p class="sub dayline"><span>${label(day.date)} · ${esc(day.city)}</span><span class="swipe">옆으로 밀어 날짜 넘기기</span></p><h2 style="margin:.1rem 0 .6rem;font-size:1.4rem">${esc(day.title)}</h2>
       ${day.tip ? `<p class="note">${esc(day.tip)}</p>` : ''}
       ${rows.some((r) => r.spot) ? dayMap(day) : ''}${guessNote(rows)}
       <ul class="line">${rows.map(itemRow).join('') || '<li>일정이 없습니다. 아래에서 추가하세요.</li>'}</ul>
@@ -375,8 +375,42 @@ function render(top = false) {
     else routeMap(S.days.find((d) => d.date === (v === 'today' ? today() : selected)));
   }
   shownMinute = nowTime();
-  if (top) { scrollTo(0, 0); $('#view').focus({ preventScroll: true }); }
+  if (top) { $('#view').scrollTop = 0; $('#view').focus({ preventScroll: true }); }
 }
+
+// 일정에서 옆으로 밀면 전날이나 다음 날로 넘어간다
+const view = $('#view');
+let swipe = null;
+function turn(step) {
+  const i = S.days.findIndex((d) => d.date === selected) + step;
+  if (!S.days[i]) return toast(step < 0 ? '여행 첫날입니다' : '여행 마지막 날입니다');
+  selected = S.days[i].date;
+  render(); view.scrollTop = 0;
+  const strip = $('.days'), c = strip.querySelector('[aria-current]');
+  strip.scrollTo({ left: c.offsetLeft - (strip.clientWidth - c.offsetWidth) / 2, behavior: 'smooth' });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (let x = strip.nextElementSibling; x; x = x.nextElementSibling) x.animate([{ transform: `translateX(${step * 3}rem)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
+}
+view.addEventListener('touchstart', (e) => {
+  const { clientX: x, clientY: y } = e.touches[0];
+  // 화면 양 끝은 휴대폰의 뒤로 가기 동작이 쓴다. 지도와 날짜 줄은 자기 움직임이 있다
+  const strip = e.target.closest('.days'), own = e.target.closest('#slot') && !e.target.closest('.shield');
+  swipe = current() === 'plan' && e.touches.length === 1 && x > 20 && x < innerWidth - 20 && !own ? { x, y, at: e.timeStamp, strip } : null;
+}, { passive: true });
+// 가로로 밀기 시작하면 브라우저의 뒤로 가기가 함께 움직이지 않게 막는다
+view.addEventListener('touchmove', (e) => {
+  if (!swipe || !e.cancelable) return;
+  const dx = e.touches[0].clientX - swipe.x, dy = e.touches[0].clientY - swipe.y, b = swipe.strip;
+  // 날짜 줄은 끝에 닿았을 때만 막고, 그 전에는 줄이 움직이게 둔다
+  if (Math.abs(dx) > Math.abs(dy) && (!b || (dx > 0 ? b.scrollLeft <= 0 : b.scrollLeft >= b.scrollWidth - b.clientWidth - 1))) e.preventDefault();
+}, { passive: false });
+view.addEventListener('touchend', (e) => {
+  if (!swipe || swipe.strip) { swipe = null; return; }
+  const dx = e.changedTouches[0].clientX - swipe.x, dy = e.changedTouches[0].clientY - swipe.y, ms = e.timeStamp - swipe.at;
+  swipe = null;
+  if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.8 && ms < 800) turn(dx < 0 ? 1 : -1);
+}, { passive: true });
+view.addEventListener('touchcancel', () => { swipe = null; });
 
 // ---------- 시트 ----------
 const sheet = $('#sheet');

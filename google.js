@@ -30,7 +30,11 @@ export function showRoute(slot, groups, name) {
     box.className = 'gmap'; box.dataset.h = RH; f.title = `${name} 구글 지도 동선`; f.loading = 'lazy';
     const q = g.length > 1 ? { saddr: g[0].q, daddr: g.slice(1).map((x) => x.q).join(' to:'), dirflg: 'd' } : { q: g[0].q, z: 14 };
     f.src = 'https://maps.google.com/maps?' + new URLSearchParams({ ...q, hl: 'ko', output: 'embed' });
-    box.append(f); slot.append(box);
+    // 덮개: 누르기 전에는 지도 위에서도 화면을 내리거나 날짜를 넘길 수 있다
+    const lid = document.createElement('button');
+    lid.className = 'shield'; lid.innerHTML = '<span>눌러서 지도 움직이기</span>';
+    lid.onclick = () => { lid.remove(); f.focus(); };
+    box.append(f, lid); slot.append(box);
   }
   fit();
 }
