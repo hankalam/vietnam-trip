@@ -70,11 +70,13 @@ export function showMap(slot, points, { lines = [], key = '' } = {}) {
   }
 }
 // 한 곳을 크게 보고 이름표를 단다
+let tip;
 export function focusOn(ll, name) {
   if (!map) return;
   map.setView(ll, 17, { animate: false });
   const t = document.createElement('b'); t.textContent = name;
-  L.tooltip({ permanent: true, direction: 'top', offset: [0, -16] }).setLatLng(ll).setContent(t).addTo(layer);
+  tip?.remove();
+  tip = L.tooltip({ permanent: true, direction: 'top', offset: [0, -16] }).setLatLng(ll).setContent(t).addTo(layer);
 }
 export function locate(onFail) {
   if (!map) return;
