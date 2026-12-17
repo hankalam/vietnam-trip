@@ -238,7 +238,7 @@ function itemRow({ it, leg, late, start, no, spot }) {
     ${p?.badge ? `<span class="badge">${p.badge}</span>` : ''}${p?.desc ? `<span class="desc">${p.desc}</span>` : it.note ? `<span class="desc">${esc(it.note)}</span>` : ''}
     <span class="sub">${tentative(it) ? hot : ''}<span class="tag ${it.walk === 3 ? 'hot' : ''}">${WALK[it.walk] ?? WALK[0]}</span>${it.dur ? `${spend(it.dur)} 머무름` : esc(it.kind)}${it.opts?.length > 1 ? ` · 후보 ${it.opts.length}곳` : ''}</span>
     ${late ? `<span class="tag hot">이동까지 치면 ${late}분 부족</span>` : ''}</button>
-    <label class="tick"><input type="checkbox" data-act="done" data-id="${esc(it.id)}" ${S.done[it.id] ? 'checked' : ''} aria-label="${esc(it.title)} 완료"></label>${rated || at?.vi || cost ? `<p class="gline">${cost}${rated}${openMap(at)}</p>` : ''}</li>`;
+    <label class="tick"><input type="checkbox" data-act="done" data-id="${esc(it.id)}" ${S.done[it.id] ? 'checked' : ''} aria-label="${esc(it.title)} 완료"></label>${rated || at?.vi || cost ? `<div class="gline">${rated || at?.vi ? `<p>${rated}${openMap(at)}</p>` : ''}${cost}</div>` : ''}</li>`;
 }
 const guessNote = (rows) => rows.some((r) => r.spot?.guess) ? '<p class="sub" style="margin-top:.5rem">숙소가 정해지지 않아 해변 호텔 기준으로 이동 시간을 어림했습니다. <a href="#map" data-act="findStay">추천 숙소 보기</a></p>' : '';
 const mapBox = (tall = '') => `<div class="mapbox ${tall}" id="slot"></div>`;
@@ -379,7 +379,7 @@ function hits() {
   const list = found();
   return `<h2>${F.q ? `‘${esc(F.q)}’ 찾은 곳` : `${AREAS[F.area]} ${F.cat === 'all' ? '추천' : F.cat === 'mine' ? '내 일정' : PLACE_CATS[F.cat]}`} ${list.length}곳</h2>
       ${F.cat === 'mine' && !F.q ? '<p class="sub">가는 순서대로 나옵니다. 지도의 숫자는 1월의 날짜입니다.</p>' : ''}
-      ${list.length ? `<p class="sub">왼쪽 동그라미를 누르면 위 지도에서 그곳을 보여 줍니다.</p><ul>${list.map((p) => `<li class="spot"><button class="dot ${p.cat}" data-act="spot" data-id="${p.id}" aria-label="${p.ko} 위 지도에서 보기">${GLYPH[p.cat]}</button><button class="pl" data-act="place" data-id="${p.id}"><span><b>${p.ko}</b>${p.badge ? `<span class="badge">${p.badge}</span>` : ''}${visitTags(p.id)}<span class="desc">${p.desc}</span><span class="sub">${fromStay(p)}</span></span></button><p class="gline">${placeCost(p.id)}${stars(p.id)}${openMap(p)}</p></li>`).join('')}</ul>` : `<p>${F.q ? '찾는 장소가 없습니다. 다른 낱말로 찾거나, 일정에서 직접 추가하세요.' : '이 지역에는 해당하는 장소가 없습니다. 위에서 다른 종류를 골라보세요.'}</p>`}
+      ${list.length ? `<p class="sub">왼쪽 동그라미를 누르면 위 지도에서 그곳을 보여 줍니다.</p><ul>${list.map((p) => `<li class="spot"><button class="dot ${p.cat}" data-act="spot" data-id="${p.id}" aria-label="${p.ko} 위 지도에서 보기">${GLYPH[p.cat]}</button><button class="pl" data-act="place" data-id="${p.id}"><span><b>${p.ko}</b>${p.badge ? `<span class="badge">${p.badge}</span>` : ''}${visitTags(p.id)}<span class="desc">${p.desc}</span><span class="sub">${fromStay(p)}</span></span></button><div class="gline"><p>${stars(p.id)}${openMap(p)}</p>${placeCost(p.id)}</div></li>`).join('')}</ul>` : `<p>${F.q ? '찾는 장소가 없습니다. 다른 낱말로 찾거나, 일정에서 직접 추가하세요.' : '이 지역에는 해당하는 장소가 없습니다. 위에서 다른 종류를 골라보세요.'}</p>`}
       <p class="sub" style="margin-top:1rem">${CHECKED_AT}에 조사했습니다. 직접 가본 후기가 아니라 미쉐린 가이드 목록, 공개 지도, 여행 안내 글을 바탕으로 골랐습니다. 평점과 후기 수는 ${RATED_AT} 구글 지도 기준입니다. 가기 전에 구글 지도에서 영업 여부를 확인하세요.</p>`;
 }
 const drawPlaces = () => showMap($('#slot'), found().map((p) => ({ ll: coordOf(p), text: F.cat === 'mine' && !F.q ? at(visitsOf(p.id)[0].date).getDate() : GLYPH[p.cat], cls: p.cat, name: [p.ko, ...visitsOf(p.id).map((x) => x.text)].join(', '), onClick: () => acts.place(p.id) })), { key: `map-${F.area}-${F.cat}-${F.q}` });

@@ -164,7 +164,7 @@ dialog.full .btn:not(.main),dialog.full button:not(.main){background:#fff;color:
 summary{cursor:pointer;padding:.8rem 0 .2rem;font-weight:600}
 a{color:inherit}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-.it .gline{grid-column:2/-1;margin-top:-.5rem}.gline{display:flex;flex-wrap:wrap;align-items:center;gap:0 .9rem;font-size:.92rem}.pl+.gline{padding:0 0 .5rem 2.95rem;margin-top:-.6rem}
+.it .gline{grid-column:2/-1}.gline{font-size:.92rem}.gline p{display:flex;flex-wrap:wrap;align-items:center;gap:0 .9rem}
 .gopen{display:inline-flex;align-items:center;min-height:2.75rem}.rate{display:inline-block;font-variant-numeric:tabular-nums}.rate>span[aria-hidden]{color:var(--star)}.rated{margin-top:.5rem}
 button.no{position:relative;min-height:0;padding:0;border:0;font-weight:700;cursor:pointer}button.no::after{content:'';position:absolute;inset:-.65rem}
 .pinned{display:flex;justify-content:space-between;align-items:center;gap:.6rem}
@@ -187,10 +187,10 @@ button.no{position:relative;min-height:0;padding:0;border:0;font-weight:700;curs
 .wcost{display:block;margin-top:.5rem;text-align:right;font-weight:700;font-size:.92rem;color:var(--got)}
 @media (prefers-color-scheme:dark){.bit{--t:#5cc9b5}.bit.food{--t:#ff9d66}.bit.cafe{--t:#dfae78}.bit.spa{--t:#d59ae6}.bit.shop{--t:#ff8fbd}.bit.plane,.bit.car{--t:#79bdf2}.bit.bed{--t:#a3b8b3}}
 /* 금액 */
-.cost{display:inline-flex;align-items:center;min-height:2.2rem;padding:.15rem .65rem;border:0;border-radius:.6rem;background:var(--soft);color:inherit;font-size:.9rem;font-weight:600;font-variant-numeric:tabular-nums}button.cost{min-height:2.75rem}.cost.paid{background:var(--got);color:var(--bg)}.cost.in{background:none;padding:0;color:var(--sub);font-weight:400}
+.cost{display:flex;align-items:center;width:fit-content;min-height:0;padding:0;border:0;border-radius:0;background:none;color:var(--got);font-size:.95rem;font-weight:700;text-align:left;font-variant-numeric:tabular-nums}button.cost{min-height:2.75rem}button.cost::after{content:"›";margin-left:.4rem;font-size:1.2rem;font-weight:400}.cost.paid{color:var(--ink)}.cost.in{color:var(--sub);font-weight:400}.gline .cost{margin-top:-.35rem}
 .daycost{margin:-.3rem 0 .6rem}.due summary .sub{margin-left:.4rem;font-weight:400}
 /* 장소 목록: 동그라미는 지도, 나머지는 상세 */
-.spot{display:grid;grid-template-columns:2.75rem 1fr;column-gap:.5rem;border-top:1px solid var(--line)}.spot>.dot{border:0;padding:0;width:2.75rem;height:2.75rem;min-height:0;margin-top:.75rem;cursor:pointer}.spot>.pl{grid-template-columns:1fr;border:0}.spot>.gline{grid-column:2;padding:0 0 .5rem;margin-top:-.6rem}
+.spot{display:grid;grid-template-columns:2.75rem 1fr;column-gap:.5rem;border-top:1px solid var(--line)}.spot>.dot{border:0;padding:0;width:2.75rem;height:2.75rem;min-height:0;margin-top:.75rem;cursor:pointer}.spot>.pl{grid-template-columns:1fr;border:0}.spot>.gline{grid-column:2;padding:0 0 .7rem;margin-top:-.6rem}
 /* 준비물 */
 .look{justify-content:flex-start}.mark{flex:none;width:1.7rem;height:1.7rem;display:grid;place-items:center;border-radius:50%;border:2px dashed var(--sub);font-weight:800;line-height:1}.got .mark{background:var(--got);border:2px solid var(--got);color:var(--bg)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
