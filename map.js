@@ -62,7 +62,13 @@ export function showMap(slot, points, { lines = [], key = '' } = {}) {
     if (points.length) map.fitBounds(L.latLngBounds(points.map((p) => p.ll)), { padding: [34, 34], maxZoom: 16, animate: false });
   }
 }
-export const focusOn = (ll) => map?.setView(ll, 17, { animate: false });
+// 한 곳을 크게 보고 이름표를 단다
+export function focusOn(ll, name) {
+  if (!map) return;
+  map.setView(ll, 17, { animate: false });
+  const t = document.createElement('b'); t.textContent = name;
+  L.tooltip({ permanent: true, direction: 'top', offset: [0, -16] }).setLatLng(ll).setContent(t).addTo(layer);
+}
 export function locate(onFail) {
   if (!map) return;
   map.off('locationfound locationerror');

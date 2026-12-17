@@ -232,7 +232,6 @@ export const ITEM_PHOTOS = {
   c4: ["banapagoda-4","banapagoda-0","banacable-1"],
   d6: ["hoian-4","hoian-6","phungHung-3","phungHung-0"],
   d7: ["oldtown-4","oldtown-2"],
-  i1: ["ntbeach-5","ntbeach-6"],
   w1: ["vinwonders-4","vinisland-3","vinHarbour-1"],
   w2: ["vinpark-5","vinpark-0","vinisland-2","vinwonders-3"],
   w3: ["vinpark-2","vinwonders-3"],

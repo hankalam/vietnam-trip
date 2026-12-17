@@ -21,8 +21,8 @@ export const DAYS = [
       { id: 'b2', time: '10:50', dur: 25, title: '다낭 대성당', kind: '관광', walk: 1, p: 'dnChurch', note: '' },
       { id: 'b3', time: '11:25', dur: 50, title: '한시장 구경', kind: '쇼핑', walk: 2, p: 'hanMarket', note: '말린 과일과 얇은 겉옷을 사기 좋습니다.' },
       { id: 'b4', time: '12:30', dur: 70, title: '점심', kind: '식사', walk: 0, p: 'bepHen', opts: ['bepHen', 'anThoi', 'mq1a', 'bcc109'], note: '' },
-      { id: 'b5', time: '13:50', dur: 45, title: '커피 한잔', kind: '식사', walk: 0, p: 'congDn', opts: ['congDn', 'reply1988', 'namHouse'], note: '' },
-      { id: 'b6', time: '14:50', dur: 60, title: '숙소에서 낮잠', kind: '휴식', walk: 0, stay: 'h1', note: '' },
+      { id: 'b11', time: '13:50', dur: 50, title: '참 조각 박물관', kind: '관광', walk: 1, p: 'cham', note: '점심 뒤 실내에서 천천히 봅니다.' },
+      { id: 'b6', time: '15:00', dur: 50, title: '숙소에서 낮잠', kind: '휴식', walk: 0, stay: 'h1', note: '' },
       { id: 'b7', time: '16:10', dur: 70, title: '린응사 해수관음상', kind: '관광', walk: 2, p: 'linhUng', note: '해 지기 전 바다 전망이 좋은 시간입니다.' },
       { id: 'b8', time: '17:50', dur: 90, title: '해산물 저녁', kind: '식사', walk: 0, p: 'moc', opts: ['moc', 'bepCuon', 'madameLan'], note: '' },
       { id: 'b9', time: '20:30', dur: 50, title: '용다리 불쇼', kind: '관광', walk: 1, p: 'dragon', note: '밤 9시 시작 전에 자리를 잡으세요.' },
@@ -47,7 +47,8 @@ export const DAYS = [
       { id: 'd2', time: '10:00', dur: 80, title: '오행산', kind: '관광', walk: 2, p: 'marble', note: '' },
       { id: 'd3', time: '11:45', dur: 60, title: '점심', kind: '식사', walk: 0, p: 'bepCuon', opts: ['bepCuon', 'baDuong', 'quanNhan'], note: '' },
       { id: 'd4', time: '13:00', dur: 100, title: '숙소에서 낮잠', kind: '휴식', walk: 0, stay: 'h1', note: '밤까지 이어지는 날입니다.' },
-      { id: 'd5', time: '15:35', dur: 30, title: '복건회관', kind: '관광', walk: 1, p: 'phucKien', note: '구시가 입장권을 먼저 사세요. 차는 시장 근처에서 내립니다.' },
+      { id: 'd5', time: '15:25', dur: 25, title: '복건회관', kind: '관광', walk: 1, p: 'phucKien', note: '구시가 입장권을 먼저 사세요. 차는 시장 근처에서 내립니다.' },
+      { id: 'd12', time: '15:55', dur: 15, title: '호이안 시장', kind: '쇼핑', walk: 1, p: 'haMarket', note: '복건회관 가까이에 있습니다. 잠깐만 둘러보세요.' },
       { id: 'd6', time: '16:20', dur: 30, title: '내원교와 풍흥 고가', kind: '관광', walk: 2, p: 'hoian', note: '두 곳이 붙어 있습니다.' },
       { id: 'd7', time: '16:55', dur: 45, title: '차 마시며 쉬기', kind: '식사', walk: 0, p: 'teahouse', opts: ['teahouse', 'cocobox', 'faifo'], note: '' },
       { id: 'd8', time: '17:45', dur: 75, title: '저녁', kind: '식사', walk: 0, p: 'morningGlory', opts: ['morningGlory', 'cargo', 'madamKieu', 'missLy'], note: '까오러우와 화이트로즈가 호이안 대표 음식입니다.' },
@@ -87,17 +88,18 @@ export const DAYS = [
       { id: 'w2', time: '10:00', dur: 120, title: '아쿠아리움과 정원', kind: '관광', walk: 3, p: 'vinwonders', note: '11:00 새 쇼, 11:30 인어쇼 시각에 맞춰 움직이면 앉아서 쉴 수 있습니다. 시각은 당일 확인하세요.' },
       { id: 'w3', time: '12:00', dur: 60, title: '섬에서 점심', kind: '식사', walk: 0, p: 'vinwonders', note: '' },
       { id: 'w4', time: '13:10', dur: 40, title: '케이블카로 돌아오기', kind: '이동', walk: 1, p: 'vinwonders', note: '' },
-      { id: 'w5', time: '14:10', dur: 120, title: '숙소에서 휴식', kind: '휴식', walk: 0, stay: 'h2', note: '' },
+      { id: 'w9', time: '14:05', dur: 60, title: '해양학 박물관', kind: '관광', walk: 1, p: 'oceanMuseum', note: '케이블카에서 내려 숙소로 가는 길에 들릅니다. 피곤하신 분은 먼저 숙소로 가셔도 됩니다.' },
+      { id: 'w5', time: '15:20', dur: 60, title: '숙소에서 휴식', kind: '휴식', walk: 0, stay: 'h2', note: '' },
       { id: 'w6', time: '16:30', dur: 90, title: '마사지', kind: '휴식', walk: 0, p: 'annam', note: '하루 전에 예약하세요.' },
       { id: 'w7', time: '18:30', dur: 80, title: '해산물 저녁', kind: '식사', walk: 0, p: 'thanhSuong', opts: ['thanhSuong', 'cookbook', 'anThoiNt'], note: '' },
       { id: 'w8', time: '20:10', dur: 0, title: '숙소로 돌아오기', kind: '휴식', walk: 0, stay: 'h2', note: '' },
     ] },
-  { date: '2027-01-28', city: '나트랑', area: 'nt', title: '쉬엄쉬엄 쇼핑하는 날',
-    tip: '여유를 둔 날입니다. 앞에서 못 한 일정을 여기로 옮기세요.',
+  { date: '2027-01-28', city: '나트랑', area: 'nt', title: '양베이 폭포와 쇼핑',
+    tip: '아침 일찍 양베이에 다녀와 낮잠을 자고, 오후에 쇼핑합니다. 전날 많이 피곤하셨으면 양베이를 빼고 숙소에서 쉬세요.',
     items: [
-      { id: 'i1', time: '09:30', dur: 120, title: '숙소 수영장이나 해변', kind: '휴식', walk: 0, stay: 'h2', note: '바다는 안전 깃발을 확인하고, 파도가 높으면 들어가지 마세요.' },
-      { id: 'i2', time: '11:45', dur: 50, title: '점심', kind: '식사', walk: 0, p: 'phoHong', opts: ['phoHong', 'nguyenLoan', 'anThoiNt'], note: '' },
-      { id: 'i3', time: '12:50', dur: 110, title: '숙소에서 낮잠', kind: '휴식', walk: 0, stay: 'h2', note: '' },
+      { id: 'i9', time: '09:00', dur: 120, title: '양베이 폭포 공원', kind: '관광', walk: 2, p: 'yangBay', note: '7시쯤 조식을 드시고 출발하세요. 시내에서 멀어 왕복 차량을 예약해야 합니다. 공원 안 전동차가 있는지 입구에서 물어보세요.' },
+      { id: 'i2', time: '12:10', dur: 50, title: '점심', kind: '식사', walk: 0, p: 'phoHong', opts: ['phoHong', 'nguyenLoan', 'anThoiNt'], note: '' },
+      { id: 'i3', time: '13:10', dur: 100, title: '숙소에서 낮잠', kind: '휴식', walk: 0, stay: 'h2', note: '' },
       { id: 'i4', time: '15:00', dur: 50, title: '담시장 기념품', kind: '쇼핑', walk: 2, p: 'damMarket', note: '' },
       { id: 'i5', time: '16:05', dur: 60, title: '롯데마트 장보기', kind: '쇼핑', walk: 1, p: 'lotteNt', note: '커피, 말린 과일, 과자 선물.' },
       { id: 'i6', time: '17:20', dur: 40, title: '커피 한잔', kind: '식사', walk: 0, p: 'congNt', opts: ['congNt', 'cccp'], note: '' },
@@ -108,6 +110,7 @@ export const DAYS = [
     tip: '비행기는 30일 새벽 2시지만, 공항에는 오늘 밤에 갑니다. 숙소를 30일 체크아웃으로 잡으면 밤까지 방에서 쉴 수 있습니다.',
     items: [
       { id: 'j1', time: '09:30', dur: 50, title: '혼쫑곶', kind: '관광', walk: 2, p: 'honchong', note: '' },
+      { id: 'j9', time: '10:35', dur: 25, title: '쏨머이 시장', kind: '쇼핑', walk: 1, p: 'xomMoi', note: '과일을 사서 숙소에서 드세요. 생과일은 한국에 가져갈 수 없습니다.' },
       { id: 'j2', time: '11:15', dur: 50, title: '점심', kind: '식사', walk: 0, p: 'dvq', opts: ['dvq', 'phoHong', 'nguyenLoan'], note: '' },
       { id: 'j3', time: '12:20', dur: 40, title: '커피 한잔', kind: '식사', walk: 0, p: 'cccp', opts: ['cccp', 'congNt'], note: '' },
       { id: 'j4', time: '13:15', dur: 240, title: '짐 싸고 낮잠', kind: '휴식', walk: 0, stay: 'h2', note: '밤을 새우는 일정이라 낮잠이 중요합니다.' },
@@ -124,6 +127,12 @@ export const DAYS = [
     ] },
 ];
 
+// 장소 다섯 곳을 더한 개정. 이미 저장된 일정에는 손대지 않은 항목만 골라 한 번 반영한다
+export const UPDATE = {
+  was: { b5: ['13:50', 45, 'congDn'], b6: ['14:50', 60], d5: ['15:35', 30, 'phucKien'], w5: ['14:10', 120], i1: ['09:30', 120], i2: ['11:45', 50, 'phoHong'], i3: ['12:50', 110] }, // 고치기 전 시각, 시간, 장소
+  add: { b11: ['b4', 'b5'], d12: ['d5'], w9: ['w4', 'w5'], i9: ['i2', 'i1'], j9: ['j1'] }, // 새 항목: [이 항목이 있는 날에 넣음, 이것을 직접 고쳤으면 넣지 않음]
+  text: [['쉬엄쉬엄 쇼핑하는 날', '여유를 둔 날입니다. 앞에서 못 한 일정을 여기로 옮기세요.', '2027-01-28'], ['해변과 담시장을 빼고', '양베이와 담시장을 빼고']],
+};
 // 비 올 때 일정(2안). 1안(DAYS)과 같은 모양이고, like는 사진을 함께 쓰는 1안 항목이다. 비행기만 타는 21일과 30일에는 없다
 export const PLAN_B = [
   { date: '2027-01-22', city: '다낭', area: 'arrive', title: '비 오면 박물관과 카페',
@@ -202,7 +211,7 @@ export const PLAN_B = [
       { id: 'r27-7', time: '19:10', dur: 0, title: '숙소로 돌아오기', kind: '휴식', walk: 0, stay: 'h2', note: '' },
     ] },
   { date: '2027-01-28', city: '나트랑', area: 'nt', title: '비 오면 쇼핑몰과 카페',
-    tip: '해변과 담시장을 빼고 에어컨 있는 쇼핑몰로 다닙니다.',
+    tip: '양베이와 담시장을 빼고 에어컨 있는 쇼핑몰로 다닙니다.',
     items: [
       { id: 'r28-1', time: '09:30', dur: 100, title: '숙소에서 쉬기', kind: '휴식', walk: 0, stay: 'h2', note: '늦게 일어나 조식을 천천히 드세요.' },
       { id: 'r28-2', time: '11:30', dur: 50, title: '점심', kind: '식사', walk: 0, p: 'phoHong', opts: ['phoHong', 'nguyenLoan', 'anThoiNt'], note: '' },
@@ -498,6 +507,7 @@ export const SUGGEST = [
   ['sg4', '차량', '호이안 왕복 차량', '2027-01-24', '', '오후 출발, 밤 9시 무렵 돌아오기.'],
   ['sg5', '차량', '캄란공항 → 나트랑 숙소', '2027-01-25', '', '5명과 짐이라 16인승.'],
   ['sg6', '입장권', '빈원더스 입장권', '2027-01-27', '', '60세 이상 할인을 확인하세요. 세 분 여권 지참.'],
+  ['sg9', '차량', '양베이 왕복 차량', '2027-01-28', '', '7시 40분쯤 출발, 정오 무렵 시내 도착. 5명이라 7인승 이상.'],
   ['sg7', '차량', '나트랑 숙소 → 캄란공항', '2027-01-29', '22:00', '밤늦은 시간이라 꼭 미리 예약하세요. 16인승.'],
   ['sg8', '기타', '여행자보험', '2027-01-21', '', '증권 번호는 예약번호에, 긴급 번호는 전화번호에 적으세요.'],
 ];

@@ -67,14 +67,13 @@ function patchMine(S, name, json) {
 }
 
 // 나중에 생긴 기록. 예전 버전 앱이 모르는 기록을 지우지 못하게 다른 칸(p)에 둔다
-const splitPlus = (S) => new Map([...S.cash.map((x) => ['cash/' + x.id, stable(x)]), ...(S.payers.length ? [['payers', stable(S.payers)]] : []), ...S.kin.map((x) => ['kin/' + x.id, stable(x)]), ...S.adds.map((x) => ['add/' + x.id, stable(x)]), ...(S.budget ? [['budget', stable(S.budget)]] : []),
+const splitPlus = (S) => new Map([...S.cash.map((x) => ['cash/' + x.id, stable(x)]), ...S.kin.map((x) => ['kin/' + x.id, stable(x)]), ...S.adds.map((x) => ['add/' + x.id, stable(x)]), ...(S.budget ? [['budget', stable(S.budget)]] : []),
   // 2안은 고친 날만, 2안으로 정한 날짜는 표시만 보낸다
   ...S.alts.filter((d, i) => stable(d) !== stable(PLAN_B[i])).map((d) => ['alt/' + d.date, stable(d)]), ...Object.keys(S.use).filter((d) => S.use[d]).map((d) => ['use/' + d, 'true'])]);
 const splitMyPlus = (S) => new Map(S.myAdds.map((x) => ['myadd/' + x.id, stable(x)]));
 function patchPlus(S, name, json) {
   const i = name.indexOf('/'), list = { kin: 'kin', add: 'adds', myadd: 'myAdds', cash: 'cash' }[name.slice(0, i)], v = json == null ? null : JSON.parse(json);
   if (name === 'budget') S.budget = v ?? 0;
-  if (name === 'payers') S.payers = v ?? [];
   if (name.startsWith('use/')) { if (v) S.use[name.slice(4)] = true; else delete S.use[name.slice(4)]; }
   if (name.startsWith('alt/')) { const n = S.alts.findIndex((d) => d.date === name.slice(4)); if (n >= 0) S.alts[n] = v ?? structuredClone(PLAN_B[n]); }
   if (!list) return;
@@ -85,7 +84,7 @@ function patchPlus(S, name, json) {
 // ---------- 주고받기 ----------
 // 서버에는 r(처음부터 있던 기록)과 p(나중에 생긴 기록) 두 칸이 있고, 연결은 하나로 둘을 함께 듣는다.
 // 저장소는 브라우저 하나당 동시 연결이 6개까지라서, 탭이 여러 개면 한 탭만 연결하고 나머지는 localStorage로 맞춘다.
-const PLUS = ['kin', 'add', 'budget', 'cash', 'payers', 'alt', 'use', 'myadd'], kindOf = (name) => name.split('/')[0];
+const PLUS = ['kin', 'add', 'budget', 'cash', 'alt', 'use', 'myadd'], kindOf = (name) => name.split('/')[0];
 // 서버가 보낸 조각을 [칸/번호, 기록] 목록으로 편다
 function flat(path, data, out = []) {
   if (path.length >= 2) out.push([path.slice(0, 2).join('/'), path.length === 2 ? data : undefined]);
@@ -246,5 +245,5 @@ async function init(hooks) {
 return { secret, status, touch, start, join, leave, init, patch };
 }
 const both = (a, b) => (S) => new Map([...a(S), ...b(S)]), then = (a, b) => (S, n, v) => { a(S, n, v); b(S, n, v); };
-export const family = channel('vietnam-trip-share', both(splitFamily, splitPlus), then(patchFamily, patchPlus), ['day', 'item', 'book', 'exp', 'checks', 'done', 'set', 'kin', 'add', 'budget', 'cash', 'payers', 'alt', 'use']);
+export const family = channel('vietnam-trip-share', both(splitFamily, splitPlus), then(patchFamily, patchPlus), ['day', 'item', 'book', 'exp', 'checks', 'done', 'set', 'kin', 'add', 'budget', 'cash', 'alt', 'use']);
 export const mine = channel('vietnam-trip-mine', both(splitMine, splitMyPlus), then(patchMine, patchPlus), ['me', 'lead', 'mine', 'myadd']);
