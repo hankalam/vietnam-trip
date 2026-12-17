@@ -1,4 +1,4 @@
-import { CHECKED_AT, DAYS, BOOKINGS, CHECKS, LEAD, FORBIDDEN, PHRASES, CONTACTS, SITUATIONS, SUGGEST, HOSPITALS, GUIDE } from './data.js';
+import { CHECKED_AT, DAYS, BOOKINGS, CHECKS, LEAD, FORBIDDEN, PHRASES, PHRASE_WORDS, CONTACTS, SITUATIONS, SUGGEST, HOSPITALS, GUIDE } from './data.js';
 import { GOOGLE_NAME, PLACES, PLACE_CATS, AREAS } from './places.js';
 import { IMAGES, PHOTOS, ITEM_PHOTOS } from './photos.js';
 import { family as share, mine as my } from './share.js';
@@ -163,7 +163,7 @@ const added = () => ({ group: '직접 추가한 것', items: [...S.adds, ...S.my
 const check = (x) => common(x[0]) && !S.lead
   ? `<div class="look">${whatOf(x)}${ok(x) ? '<b class="okay">완료</b>' : ''}</div>`
   : `<label class="chk todo"><input type="checkbox" data-act="check" data-id="${x[0]}" ${ok(x) ? 'checked' : ''}>${whatOf(x)}</label>`;
-const phrases = (g) => PHRASES[g].items.map(([ko, vi, say], i) => `<button class="ph" data-act="phrase" data-id="${g}-${i}"><span class="sub">${ko}</span><b lang="vi">${vi}</b><span class="sub">${say}</span></button>`).join('');
+const phrases = (g, show = () => true) => PHRASES[g].items.map(([ko, vi, say], i) => !show(PHRASES[g].items[i]) ? '' : `<button class="ph" data-act="phrase" data-id="${g}-${i}"><span class="sub">${ko}</span><b lang="vi">${vi}</b><span class="sub">${say}</span></button>`).join('');
 const hot = '<span class="tag hot">시간 미확정</span>';
 
 function itemRow({ it, leg, late, start, no }) {
@@ -269,6 +269,17 @@ function fromStay(p) {
   return g ? `${s.guess ? '해변 호텔가' : '숙소'}에서 ${g.walk ? '걸어서' : '차로'} ${g.min}분` : PLACE_CATS[p.cat];
 }
 
+let talkQ = '';
+// 띄어 쓴 낱말이 모두 들어 있는 문장. 비슷한 말도 함께 찾는다
+function talkHits() {
+  const words = talkQ.split(/\s+/).map(plain).filter(Boolean);
+  const list = PHRASES.map((g, i) => [g.group, phrases(i, ([ko, vi, say]) => {
+    const all = [ko, vi, say, g.group, ...PHRASE_WORDS.filter(([w]) => ko.includes(w)).flatMap(([, more]) => more.split(' '))].map(plain);
+    return words.every((w) => all.some((t) => /^\d+$/.test(w) ? t === w : t.includes(w)));
+  })]).filter((x) => x[1]);
+  if (list.length) return list.map(([name, html]) => `<h2>${name}</h2>${html}`).join('');
+  return `<p style="margin-top:1rem">‘${esc(talkQ)}’에 맞는 문장이 없습니다. 짧은 낱말로 찾아보세요.</p><p style="margin-top:.8rem"><a class="btn" href="https://translate.google.com/?sl=ko&tl=vi&op=translate&text=${encodeURIComponent(talkQ)}" target="_blank" rel="noopener">구글 번역에서 보기</a></p><p class="sub" style="margin-top:.4rem">구글 번역은 인터넷이 필요합니다.</p>`;
+}
 function hits() {
   const list = found();
   return `<h2>${F.q ? `‘${esc(F.q)}’ 찾은 곳` : `${AREAS[F.area]} ${F.cat === 'all' ? '추천' : F.cat === 'mine' ? '내 일정' : PLACE_CATS[F.cat]}`} ${list.length}곳</h2>
@@ -363,7 +374,7 @@ const views = {
       <h2>급할 때 쓰는 말</h2>${phrases(PHRASES.length - 1)}
       <p class="sub" style="margin-top:1rem">나트랑에는 영사관이 없습니다. 호치민 총영사관이나 영사안전콜센터에 전화하세요. 연락처는 출발 전에 한 번 더 확인하세요.</p>`;
   },
-  talk() { return `${back('베트남어 회화', '문장을 누르면 크게 보입니다. 한글 발음은 대략적인 표기입니다.')}${PHRASES.map((g, i) => `<h2>${g.group}</h2>${phrases(i)}`).join('')}`; },
+  talk() { return `${back('베트남어 회화', '문장을 누르면 크게 보입니다. 한글 발음은 대략적인 표기입니다.')}<label class="f" style="margin:0">문장 찾기<input id="findTalk" type="search" value="${esc(talkQ)}" placeholder="예: 얼마, 화장실, 약" autocomplete="off" enterkeyhint="search"></label><div id="talkHits">${talkHits()}</div>`; },
   check() {
     const lead = who === 'lead', look = lead && !S.lead, groups = [added(), ...CHECKS], mine = (x) => common(x[0]) === lead, done = (l) => l.filter(ok).length;
     const all = groups.flatMap((g) => g.items).filter(mine), must = all.filter((x) => x[2]);
@@ -854,6 +865,7 @@ document.addEventListener('change', (e) => {
   if (e.target.id === 'file' && e.target.files[0]) importFile(e.target);
 });
 document.addEventListener('input', (e) => {
+  if (e.target.id === 'findTalk') { talkQ = e.target.value.trim(); $('#talkHits').innerHTML = talkHits(); }
   if (e.target.id === 'find') { F.q = e.target.value.trim(); $('#hits').innerHTML = hits(); drawPlaces(); }
   if (e.target.id === 'cv') { const n = number(e.target.value); $('#ck').value = n > 0 ? won(n * S.rate / 100) : ''; }
   const f = e.target.closest('[data-form=expense]');
