@@ -9,11 +9,11 @@ const hex = (buf) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart
 export const validKey = (k) => /^[A-Za-z0-9_-]{32}$/.test(k ?? '');
 const newKey = () => b64(crypto.getRandomValues(new Uint8Array(24)));
 
-async function keys(secret) {
+async function keys(secret, room) {
   const base = await crypto.subtle.importKey('raw', un64(secret), 'HKDF', false, ['deriveBits', 'deriveKey']);
   const opt = (info) => ({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(), info: enc.encode(info) });
   return {
-    url: `${DB}/trips/${hex(await crypto.subtle.deriveBits(opt('room'), base, 128))}/r.json`,
+    url: `${DB}/trips/${hex(await crypto.subtle.deriveBits(opt(room), base, 128))}/r.json`,
     aes: await crypto.subtle.deriveKey(opt('data'), base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']),
     mac: await crypto.subtle.deriveKey(opt('name'), base, { name: 'HMAC', hash: 'SHA-256', length: 256 }, false, ['sign']),
     ids: new Map(),
@@ -65,8 +65,20 @@ function patchMine(S, name, json) {
   if (name.startsWith('mine/')) { if (json != null) S.mine[name.slice(5)] = true; else delete S.mine[name.slice(5)]; }
 }
 
+// 나중에 생긴 기록. 예전 버전 앱이 모르는 기록을 지우지 못하게 방을 따로 쓴다
+const splitPlus = (S) => new Map([...S.kin.map((x) => ['kin/' + x.id, stable(x)]), ...S.adds.map((x) => ['add/' + x.id, stable(x)]), ...(S.budget ? [['budget', stable(S.budget)]] : [])]);
+const splitMyPlus = (S) => new Map(S.myAdds.map((x) => ['myadd/' + x.id, stable(x)]));
+function patchPlus(S, name, json) {
+  const i = name.indexOf('/'), list = { kin: 'kin', add: 'adds', myadd: 'myAdds' }[name.slice(0, i)], v = json == null ? null : JSON.parse(json);
+  if (name === 'budget') S.budget = v ?? 0;
+  if (!list) return;
+  const id = name.slice(i + 1), at = S[list].findIndex((x) => x.id === id);
+  if (!v) { if (at >= 0) S[list].splice(at, 1); } else if (at >= 0) S[list][at] = v; else S[list].push(v);
+}
+
 // ---------- 주고받기 ----------
-function channel(STORE, split, patch) {
+// kinds: 이 버전이 아는 기록 종류. 모르는 것은 건드리지 않는다
+function channel(STORE, split, patch, room, kinds) {
 // base: 서버와 마지막으로 맞춘 내용 { 기록 번호: [이름, 내용] }. 지금 내용과 다르면 아직 보내지 않은 것이다
 let app, conf = null, k = null, es = null, ready = false, heard = 0, sending = false, timer = 0, chain = Promise.resolve(), run = 0;
 const keep = () => { try { localStorage.setItem(STORE, JSON.stringify(conf)); } catch { /* 저장소를 쓸 수 없음 */ } };
@@ -93,7 +105,7 @@ async function receive(entries, whole) {
   for (const [id, rec] of got) {
     seen.add(id);
     const old = conf.base[id], name = rec?.[0] ?? old?.[0], json = rec?.[1] ?? null;
-    if (rec === undefined || !name) continue;
+    if (rec === undefined || !name || !kinds.includes(name.split('/')[0])) continue;
     const now = mine.get(name) ?? null;
     if (now === (old?.[1] ?? null) && now !== json) take.push([name, json]); // 아직 못 보낸 내 변경은 지킨다
     if (json == null) delete conf.base[id]; else conf.base[id] = [name, json];
@@ -154,11 +166,11 @@ async function flush() {
 function later(ms = 300) { clearTimeout(timer); timer = setTimeout(flush, ms); }
 const touch = () => { if (conf) { tell(); later(); } };
 
-async function start() { conf = { key: newKey(), base: {} }; k = await keys(conf.key); keep(); connect(); }
+async function start(key = newKey()) { conf = { key, base: {} }; k = await keys(key, room); keep(); connect(); }
 // 올라와 있는 것을 받아 이 기기의 내용을 바꾼다. 아직 올라온 것이 없으면 false
 // merge면 이 기기에만 있던 것을 지우지 않고 합친다
 async function join(key, merge = false) {
-  const nk = await keys(key), res = await fetch(nk.url);
+  const nk = await keys(key, room), res = await fetch(nk.url);
   if (!res.ok) throw new Error(res.status);
   const data = await res.json();
   if (!data) return false;
@@ -181,9 +193,31 @@ async function init(hooks) {
   // 화면을 껐다 켜면 연결이 끊겨 있을 수 있다
   document.addEventListener('visibilitychange', () => { if (!document.hidden && conf && (Date.now() - heard > 40000 || es?.readyState === 2)) connect(); });
   setInterval(() => { if (!document.hidden && conf && navigator.onLine && (Date.now() - heard > 75000 || es?.readyState === 2)) connect(); }, 10000);
-  if (conf) { k = await keys(conf.key); connect(); }
+  if (conf) { k = await keys(conf.key, room); connect(); }
 }
 return { secret, status, touch, start, join, leave, init, patch };
 }
-export const family = channel('vietnam-trip-share', splitFamily, patchFamily);
-export const mine = channel('vietnam-trip-mine', splitMine, patchMine);
+// 같은 열쇠를 쓰는 두 방을 하나처럼 다룬다
+function pair(a, b) {
+  const both = {
+    secret: a.secret,
+    status: () => a.status() === 'on' ? b.status() : a.status(),
+    touch() { a.touch(); b.touch(); },
+    async start() { await a.start(); await b.start(a.secret()); },
+    async join(key, merge) { if (!await a.join(key, merge)) return false; if (!await b.join(key, merge)) await b.start(key); return true; },
+    leave() { a.leave(); b.leave(); },
+    patch(S, n, v) { a.patch(S, n, v); b.patch(S, n, v); },
+    async init(hooks) {
+      const h = { ...hooks, onStatus: () => hooks.onStatus(both.status()) };
+      await Promise.all([a.init(h), b.init(h)]);
+      if (a.secret() && b.secret() !== a.secret()) await b.start(a.secret()); // 예전 버전에서 이미 연결한 기기
+    },
+  };
+  return both;
+}
+export const family = pair(
+  channel('vietnam-trip-share', splitFamily, patchFamily, 'room', ['day', 'item', 'book', 'exp', 'checks', 'done', 'set']),
+  channel('vietnam-trip-share2', splitPlus, patchPlus, 'room2', ['kin', 'add', 'budget']));
+export const mine = pair(
+  channel('vietnam-trip-mine', splitMine, patchMine, 'room', ['me', 'lead', 'mine']),
+  channel('vietnam-trip-mine2', splitMyPlus, patchPlus, 'room2', ['myadd']));

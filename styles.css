@@ -65,6 +65,13 @@ input[type=checkbox]{width:1.45rem;height:1.45rem;accent-color:var(--sea);margin
 .tag.hot{background:var(--warn-bg);color:var(--warn)}
 .chk{display:flex;gap:.8rem;align-items:center;padding:.65rem 0;border-top:1px solid var(--line);min-height:3rem;cursor:pointer}
 .who-tabs{display:grid;grid-template-columns:auto 1fr 1fr;gap:.4rem}.who-tabs button{padding-inline:.6rem}.who-tabs .on{background:var(--sea);border-color:var(--sea);color:var(--sea-ink)}
+.wx{background:var(--soft);border-radius:.6rem;padding:.7rem .9rem;margin-top:.8rem}.wx p+p{margin-top:.25rem}
+.own{display:flex;align-items:center;gap:.6rem;border-top:1px solid var(--line)}.own>:first-child{flex:1;border:0}.own button{flex:none}
+details{border-top:1px solid var(--line)}summary{font-weight:700;padding:.95rem 0;cursor:pointer}details ol,details ul{margin:0 0 1rem;padding-left:1.3rem}details li{margin-bottom:.55rem}details p{margin-bottom:1rem}.tips{list-style:disc}
+.budget{height:.7rem;background:var(--soft);border-radius:1rem;overflow:hidden;margin:.8rem 0 .4rem}.budget i{display:block;height:100%;background:var(--sea)}
+.sums{margin:0}.sums div{display:flex;justify-content:space-between;gap:1rem;padding:.5rem 0;border-top:1px solid var(--line)}.sums dd{margin:0;font-weight:600}
+.plain{border:0;background:none;padding:0;text-align:left;display:block;font-weight:400;flex:1}
+.ex>:first-child{flex:1;min-width:0}.ex>:last-child{flex:none}
 .who-tabs.two{grid-template-columns:1fr 1fr}.look{display:flex;gap:.8rem;justify-content:space-between;align-items:center;padding:.65rem 0;border-top:1px solid var(--line)}.okay{flex:none}
 .who{margin:0}
 .must{background:var(--warn-bg);border-radius:.3rem;padding:0 .4rem;font-size:.82rem;white-space:nowrap}
@@ -81,7 +88,7 @@ input[type=checkbox]{width:1.45rem;height:1.45rem;accent-color:var(--sea);margin
 .bar{display:grid;grid-template-columns:4rem 1fr auto;gap:.6rem;align-items:center;margin-top:.55rem;font-size:.92rem;font-variant-numeric:tabular-nums}
 .bar i{display:block;height:.6rem;border-radius:.2rem;background:var(--sea);min-width:2px}
 .ex{display:flex;justify-content:space-between;gap:1rem;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:.75rem 0;text-align:left;font-weight:400}
-.ex span:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ex>span:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 label.f{display:block;margin-top:.8rem;font-weight:600;font-size:.92rem}
 label.f input,label.f select,label.f textarea{display:block;width:100%;min-height:2.9rem;margin-top:.25rem;padding:.55rem .7rem;border:1px solid var(--sub);border-radius:.5rem;background:var(--card);font-size:max(1rem,16px);font-weight:400}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.two>*{min-width:0}
