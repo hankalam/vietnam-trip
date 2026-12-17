@@ -1,7 +1,7 @@
 import { CHECKED_AT, DAYS, BOOKINGS, CHECKS, LEAD, FORBIDDEN, PHRASES, CONTACTS, HOSPITALS, GUIDE } from './data.js';
 import { GOOGLE_NAME, PLACES, PLACE_CATS, AREAS } from './places.js';
 import { IMAGES, PHOTOS, ITEM_PHOTOS } from './photos.js';
-import * as share from './share.js';
+import { family as share, mine as my } from './share.js';
 import { showGoogle, showRoute } from './google.js';
 import { coordOf, legBetween, gate, straightKm, showMap, focusOn, locate } from './map.js';
 
@@ -73,7 +73,7 @@ function load() {
 }
 let S = load();
 function save() {
-  share.touch();
+  share.touch(); my.touch();
   try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
   catch { toast('저장하지 못했습니다. 사생활 보호 모드인지 확인하세요.'); return false; }
 }
@@ -311,7 +311,7 @@ const views = {
   },
 
   more() {
-    const menu = [['share', '가족과 실시간 공유', share.secret() ? '공유하는 중' : '일정과 예약을 다섯 명이 함께 보기'], ['book', '예약', '항공, 숙소, 차량, 입장권'], ['sos', '비상 연락처', '경찰, 구급차, 영사관, 병원'], ['talk', '베트남어 회화', '크게 보여주고 소리로 들려주기'], ['check', '준비물과 할 일', '출발 전 확인 목록'], ['guide', '여행 안내', '입국, 날씨, 이동, 돈, 건강'], ['backup', '백업', '일정과 기록을 파일로 저장']];
+    const menu = [['share', '가족과 실시간 공유', share.secret() ? '공유하는 중' : '일정과 예약을 함께 보기, 내 PC 연결'], ['book', '예약', '항공, 숙소, 차량, 입장권'], ['sos', '비상 연락처', '경찰, 구급차, 영사관, 병원'], ['talk', '베트남어 회화', '크게 보여주고 소리로 들려주기'], ['check', '준비물과 할 일', '출발 전 확인 목록'], ['guide', '여행 안내', '입국, 날씨, 이동, 돈, 건강'], ['backup', '백업', '일정과 기록을 파일로 저장']];
     return `${head('더보기')}<div class="menu">${menu.map(([h, a, b]) => `<a href="#${h}"><span><b>${a}</b><span class="sub">${b}</span></span></a>`).join('')}</div>
       <h2>글자 크기</h2><div class="row" role="group" aria-label="글자 크기">${['보통', '크게', '아주 크게'].map((n, i) => `<button class="btn ${S.size === i ? 'main' : ''}" style="flex:1" aria-pressed="${S.size === i}" data-act="size" data-id="${i}">${n}</button>`).join('')}</div>
       <h2>휴대폰에 설치</h2><p><b>아이폰:</b> Safari 공유 버튼 → 홈 화면에 추가</p><p><b>안드로이드:</b> Chrome 메뉴 → 홈 화면에 추가</p><p class="sub" style="margin-top:.4rem">설치한 뒤 홈 화면 아이콘으로 열어 내용을 입력하세요. 아이폰은 Safari에서 입력한 내용이 옮겨지지 않을 수 있습니다.</p><p class="note" id="off" style="margin-top:.8rem">오프라인 준비 상태를 확인하는 중입니다.</p>`;
@@ -341,17 +341,21 @@ const views = {
   },
   guide() { return `${back('여행 안내', `${CHECKED_AT}에 정리했습니다. 요금과 규정은 바뀔 수 있습니다.`)}${GUIDE.map(([t, ps, links = []]) => `<h2>${t}</h2><section class="card">${ps.map((p) => `<p style="margin-bottom:.6rem">${p}</p>`).join('')}${links.map(([n, u]) => `<a class="btn" href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</section>`).join('')}`; },
   share() {
-    const on = share.secret();
+    const on = share.secret(), mineOn = my.secret();
     return `${back('가족과 실시간 공유')}${on ? `<p class="note" id="sync" role="status">${SYNC[share.status()]}</p>
       <p style="margin-top:1rem"><button class="btn main" style="width:100%" data-act="invite">가족에게 링크 보내기</button></p>
       <p class="note warn" style="margin-top:.8rem">링크를 가진 사람은 누구나 보고 고칠 수 있습니다. 가족에게만 보내세요.</p>`
       : `<p>한 사람이 고치면 다른 가족의 휴대폰에도 바로 나옵니다.</p>
       <p style="margin-top:1rem"><button class="btn main" style="width:100%" data-act="shareStart">공유 시작하기</button></p>
       <p class="sub" style="margin-top:.5rem">한 사람만 누르세요. 이 휴대폰의 일정과 예약이 가족에게 보이게 됩니다.</p>
-      <h2>링크를 받았다면</h2><form data-form="joinLink"><label class="f">받은 링크 붙여넣기<input name="link" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://"></label><button class="btn" type="submit" style="margin-top:.6rem">참여하기</button></form>`}
-      <h2>함께 보는 것</h2><p>일정, 다녀온 표시, 예약, 공통으로 챙길 것, 경비</p>
-      <h2>이 휴대폰에만 남는 것</h2><p>내가 챙길 것, 글자 크기</p>
-      ${on ? '<h2>공유 끊기</h2><p class="sub">이 휴대폰만 공유에서 빠집니다. 지금까지의 내용은 남습니다.</p><p style="margin-top:.7rem"><button class="btn del" data-act="shareStop">공유 끊기</button></p>' : ''}`;
+`}
+      <h2>내 PC와 휴대폰 연결</h2>${mineOn ? `<p class="note" id="mysync" role="status">${SYNC[my.status()]}</p>` : '<p>‘내가 챙길 것’ 체크를 내 기기끼리 똑같이 맞춥니다. 가족에게는 보이지 않습니다.</p>'}
+      <p style="margin-top:.8rem"><button class="btn" style="width:100%" data-act="myLink">내 다른 기기로 링크 보내기</button></p>
+      <p class="sub" style="margin-top:.5rem">나에게만 보내세요. 가족이 열면 내 체크와 섞입니다.</p>
+      ${on && mineOn ? '' : `<h2>링크를 받았다면</h2><form data-form="joinLink"><label class="f">받은 링크 붙여넣기<input name="link" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://"></label><button class="btn" type="submit" style="margin-top:.6rem">연결하기</button></form>`}
+      <h2>가족과 함께 보는 것</h2><p>일정, 다녀온 표시, 예약, 공통으로 챙길 것, 경비</p>
+      <h2>가족에게 안 보이는 것</h2><p>내가 챙길 것, 글자 크기</p>
+      ${on ? '<h2>공유 끊기</h2><p class="sub">이 휴대폰만 공유에서 빠집니다. 지금까지의 내용은 남습니다.</p><p style="margin-top:.7rem"><button class="btn del" data-act="shareStop">공유 끊기</button></p>' : ''}${mineOn ? '<h2>내 기기 연결 끊기</h2><p class="sub">이 기기만 연결에서 빠집니다. 체크한 내용은 남습니다.</p><p style="margin-top:.7rem"><button class="btn del" data-act="myStop">내 기기 연결 끊기</button></p>' : ''}`;
   },
   backup() {
     return `${back('백업')}<p>만일에 대비해 파일로 저장해 두고, 필요할 때 다시 불러옵니다.</p><p style="margin-top:.6rem">가족과 함께 보려면 <a href="#share">실시간 공유</a>를 쓰세요.</p>
@@ -682,21 +686,25 @@ const acts = {
     if (!navigator.onLine) return toast('인터넷에 연결한 뒤 다시 눌러 주세요.');
     el.disabled = true; await share.start(); render(true); toast('공유를 시작했습니다. 가족에게 링크를 보내세요.');
   },
-  async invite() {
-    const url = `${location.origin}${location.pathname}#join=${share.secret()}`, text = '베트남 가족여행 일정입니다. 열어서 참여하기를 눌러 주세요.';
-    try { if (navigator.share) return await navigator.share({ text, url }); await navigator.clipboard.writeText(url); toast('링크를 복사했습니다'); }
-    catch (e) { if (e.name !== 'AbortError') open(`<h2 id="sheet-title">아래 링크를 길게 눌러 복사하세요</h2><label class="f">가족 링크<textarea rows="4" readonly>${esc(url)}</textarea></label><div class="row"><button class="grow" data-act="close">닫기</button></div>`); }
+  invite: () => sendLink(`#join=${share.secret()}`, '베트남 가족여행 일정입니다. 열어서 참여하기를 눌러 주세요.', '가족 링크'),
+  async myLink(_, el) {
+    if (!navigator.onLine) return toast('인터넷에 연결한 뒤 다시 눌러 주세요.');
+    if (!my.secret()) { el.disabled = true; await my.start(); render(); }
+    // 가족 공유 중이면 새 기기가 한 번에 둘 다 연결되게 한다
+    await sendLink(`#my=${my.secret()}${share.secret() ? '.' + share.secret() : ''}`, '내 기기 연결용 링크입니다. 나만 여세요.', '내 기기 링크');
   },
+  myStop() { if (!confirm('이 기기를 내 기기 연결에서 뺄까요? 다시 연결하려면 링크가 필요합니다.')) return; my.leave(); render(true); toast('연결을 끊었습니다'); },
   shareStop() { if (!confirm('이 휴대폰에서 공유를 끊을까요? 다시 참여하려면 가족 링크가 필요합니다.')) return; share.leave(); render(true); toast('공유를 끊었습니다'); },
-  async joinNow(key, el) {
+  async joinNow(id, el) {
+    const [fam, me] = id.split('.'), name = el.textContent;
     el.disabled = true; el.textContent = '받는 중입니다';
     try {
-      if (await share.join(key)) { close(); location.hash = 'today'; render(true); return toast('참여했습니다. 이제 함께 봅니다.'); }
-      toast('아직 올라온 내용이 없습니다. 링크를 보낸 휴대폰에서 앱을 열어 주세요.');
+      if ((!fam || await share.join(fam)) && (!me || await my.join(me, true))) { close(); location.hash = 'today'; render(true); return toast(me ? '내 기기를 연결했습니다' : '참여했습니다. 이제 함께 봅니다.'); }
+      toast('아직 올라온 내용이 없습니다. 링크를 보낸 기기에서 앱을 열어 주세요.');
     } catch { toast('연결하지 못했습니다. 인터넷을 확인하고 다시 눌러 주세요.'); }
-    el.disabled = false; el.textContent = '참여하기';
+    el.disabled = false; el.textContent = name;
   },
-  reset() { if (!confirm(`고친 일정, 예약, 경비를 모두 지울까요? 되돌릴 수 없습니다.${share.secret() ? '\n\n공유 중이라 가족 휴대폰에서도 모두 지워집니다.' : ''}`)) return; S = fresh(); save(); render(); toast('처음 상태로 되돌렸습니다'); },
+  reset() { if (!confirm(`고친 일정, 예약, 경비를 모두 지울까요? 되돌릴 수 없습니다.${share.secret() ? '\n\n공유 중이라 가족 휴대폰에서도 모두 지워집니다.' : ''}`)) return; S = { ...fresh(), mine: S.mine, lead: S.lead, size: S.size }; save(); render(); toast('처음 상태로 되돌렸습니다'); },
 };
 
 // 저장할 내용을 S에 반영한다. 문제가 있으면 안내 문구를 돌려준다.
@@ -780,7 +788,7 @@ document.addEventListener('input', (e) => {
 document.addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target, { form: kind, id } = f.dataset;
-  if (kind === 'joinLink') { const key = f.link.value.match(/[A-Za-z0-9_-]{32}(?![A-Za-z0-9_-])/)?.[0]; if (key) askJoin(key); else toast('링크를 다시 확인해 주세요.'); return; }
+  if (kind === 'joinLink') { const link = readLink(f.link.value); if (link) askJoin(link); else toast('링크를 다시 확인해 주세요.'); return; }
   const err = forms[kind](Object.fromEntries(new FormData(f)), id);
   if (err) {
     f.querySelector('.err')?.remove();
@@ -790,16 +798,30 @@ document.addEventListener('submit', (e) => {
   const ok = save(); close(); render(); if (ok) toast('저장했습니다');
 });
 // 가족 링크로 들어오면 참여할지 먼저 묻는다. 주소창에는 열쇠를 남기지 않는다
-function askJoin(key) {
-  if (share.secret() === key) return toast('이미 참여하고 있습니다');
-  open(`<h2 id="sheet-title">가족 여행에 참여할까요?</h2><p>일정, 예약, 공통 준비물, 경비를 가족과 함께 보고 고칩니다.</p><p class="note warn" style="margin-top:.8rem">이 휴대폰에 따로 적어 둔 일정, 예약, 경비가 있다면 가족 것으로 바뀝니다. '내가 챙길 것' 체크는 그대로입니다.</p><div class="row"><button class="btn main grow" data-act="joinNow" data-id="${key}">참여하기</button><button class="grow" data-act="close">나중에</button></div>`);
+const readLink = (text) => {
+  const m = text.match(/#my=([\w-]{32})(?:\.([\w-]{32}))?(?![\w-])/), f = text.match(/#join=([\w-]{32})(?![\w-])/);
+  return m ? { me: m[1], fam: m[2] ?? '' } : f ? { me: '', fam: f[1] } : null;
+};
+function askJoin({ me, fam }) {
+  if (fam === share.secret()) fam = '';
+  if (me === my.secret()) me = '';
+  if (!me && !fam) return toast('이미 연결되어 있습니다');
+  const warn = '이 기기에 따로 적어 둔 일정, 예약, 경비가 있다면 가족 것으로 바뀝니다.';
+  open(me ? `<h2 id="sheet-title">내 기기로 연결할까요?</h2><p>‘내가 챙길 것’ 체크가 내 다른 기기와 똑같이 맞춰집니다. 두 기기의 체크는 합쳐집니다.</p><p class="note warn" style="margin-top:.8rem">본인 기기에서만 누르세요.${fam ? ` 가족 공유도 함께 연결됩니다. ${warn}` : ''}</p>${joinRow(fam, me, '내 기기로 연결')}`
+    : `<h2 id="sheet-title">가족 여행에 참여할까요?</h2><p>일정, 예약, 공통 준비물, 경비를 가족과 함께 보고 고칩니다.</p><p class="note warn" style="margin-top:.8rem">${warn} ‘내가 챙길 것’ 체크는 그대로입니다.</p>${joinRow(fam, '', '참여하기')}`);
+}
+const joinRow = (fam, me, name) => `<div class="row"><button class="btn main grow" data-act="joinNow" data-id="${fam}.${me}">${name}</button><button class="grow" data-act="close">나중에</button></div>`;
+async function sendLink(hash, text, title) {
+  const url = location.origin + location.pathname + hash;
+  try { if (navigator.share && matchMedia('(pointer: coarse)').matches) return await navigator.share({ text, url }); await navigator.clipboard.writeText(url); toast('링크를 복사했습니다. 카카오톡 등에 붙여넣으세요.'); }
+  catch (e) { if (e.name !== 'AbortError') open(`<h2 id="sheet-title">아래 링크를 길게 눌러 복사하세요</h2><label class="f">${title}<textarea rows="4" readonly>${esc(url)}</textarea></label><div class="row"><button class="grow" data-act="close">닫기</button></div>`); }
 }
 function invited() {
-  const key = location.hash.match(/^#join=([A-Za-z0-9_-]{32})$/)?.[1];
-  if (!key) return;
-  history.replaceState(null, '', '#today'); render(true); askJoin(key);
+  const link = readLink(location.hash);
+  if (!link) return;
+  history.replaceState(null, '', '#today'); render(true); askJoin(link);
 }
-addEventListener('hashchange', () => { if (sheet.open) close(); if (location.hash.startsWith('#join=')) return invited(); render(true); });
+addEventListener('hashchange', () => { if (sheet.open) close(); if (readLink(location.hash)) return invited(); render(true); });
 // 다른 휴대폰에서 바뀐 것을 반영한다
 function refresh() {
   const a = document.activeElement;
@@ -808,20 +830,22 @@ function refresh() {
   render();
   if (act) document.querySelector(`#view [data-act="${act}"]${id == null ? '' : `[data-id="${CSS.escape(id)}"]`}`)?.focus({ preventScroll: true });
 }
-share.init({
+const hooks = (ch, el) => ({
   get: () => S,
   apply(list, quiet) {
     const all = clone(S);
-    for (const [n, v] of list) share.patch(all, n, v);
+    for (const [n, v] of list) ch.patch(all, n, v);
     if (valid(all)) S = party(all);
-    else for (const [n, v] of list) { const one = clone(S); try { share.patch(one, n, v); if (valid(one)) S = one; } catch { /* 잘못된 기록은 건너뛴다 */ } }
+    else for (const [n, v] of list) { const one = clone(S); try { ch.patch(one, n, v); if (valid(one)) S = one; } catch { /* 잘못된 기록은 건너뛴다 */ } }
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 저장소를 쓸 수 없음 */ }
     if (quiet) return;
     refresh();
     if (list.some(([n]) => /^(item|day)\//.test(n))) toast('가족이 일정을 고쳤습니다'); else if (list.some(([n]) => n.startsWith('book/'))) toast('가족이 예약을 고쳤습니다');
   },
-  onStatus(s) { const el = $('#sync'); if (el && el.innerHTML !== SYNC[s]) el.innerHTML = SYNC[s]; },
+  onStatus(s) { const box = $(el); if (box && box.innerHTML !== SYNC[s]) box.innerHTML = SYNC[s]; },
 });
+share.init(hooks(share, '#sync'));
+my.init(hooks(my, '#mysync'));
 const tick = () => { if (!document.hidden && !sheet.open && current() === 'today' && shownMinute !== nowTime()) render(); };
 document.addEventListener('visibilitychange', tick);
 setInterval(tick, 20000);

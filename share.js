@@ -1,7 +1,7 @@
-// 가족끼리 실시간 공유. 일정 하나, 체크 하나를 각각 암호화해 Firebase에 두고 바뀐 것만 주고받는다.
+// 실시간 공유. 가족과 함께 보는 것(family)과 내 기기끼리만 보는 것(mine)은 열쇠가 다르다.
+// 일정 하나, 체크 하나를 각각 암호화해 Firebase에 두고 바뀐 것만 주고받는다.
 // 열쇠는 가족 링크의 # 뒤에만 있어 서버로 전송되지 않는다. 서버에는 암호문만 남는다.
 const DB = 'https://family-trip-2a1bf-default-rtdb.asia-southeast1.firebasedatabase.app';
-const STORE = 'vietnam-trip-share';
 const enc = new TextEncoder(), dec = new TextDecoder();
 const b64 = (u) => btoa(String.fromCharCode(...u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const un64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
@@ -35,7 +35,7 @@ async function unseal(k, text) {
 
 // ---------- 앱 내용 ↔ 낱개 기록 ----------
 const stable = (v) => JSON.stringify(v, (_, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((n) => [n, x[n]])) : x);
-export function split(S) {
+function splitFamily(S) {
   const out = new Map(), put = (n, v) => out.set(n, stable(v));
   for (const { items, date, ...d } of S.days) {
     put('day/' + date, d);
@@ -47,7 +47,7 @@ export function split(S) {
   put('set/rate', S.rate); put('set/people', S.people);
   return out;
 }
-export function patch(S, name, json) {
+function patchFamily(S, name, json) {
   const i = name.indexOf('/'), kind = name.slice(0, i), id = name.slice(i + 1), v = json == null ? null : JSON.parse(json);
   const list = (arr, x) => { const at = arr.findIndex((y) => y.id === id); if (!x) { if (at >= 0) arr.splice(at, 1); } else if (at >= 0) arr[at] = x; else arr.push(x); };
   if (kind === 'day' && v) { const d = S.days.find((x) => x.date === id); if (d) { const { items, date } = d; for (const n of Object.keys(d)) delete d[n]; Object.assign(d, v, { date, items }); } }
@@ -58,12 +58,20 @@ export function patch(S, name, json) {
   if (kind === 'set' && v != null && ['rate', 'people'].includes(id)) S[id] = v;
 }
 
+// 내가 챙길 것과 '공통 항목도 체크하기' 설정. me는 체크가 하나도 없어도 연결을 알아보게 하는 표시다
+const splitMine = (S) => new Map([['me', 'true'], ...(S.lead ? [['lead', 'true']] : []), ...Object.keys(S.mine).filter((id) => S.mine[id]).map((id) => ['mine/' + id, 'true'])]);
+function patchMine(S, name, json) {
+  if (name === 'lead') S.lead = json != null;
+  if (name.startsWith('mine/')) { if (json != null) S.mine[name.slice(5)] = true; else delete S.mine[name.slice(5)]; }
+}
+
 // ---------- 주고받기 ----------
+function channel(STORE, split, patch) {
 // base: 서버와 마지막으로 맞춘 내용 { 기록 번호: [이름, 내용] }. 지금 내용과 다르면 아직 보내지 않은 것이다
 let app, conf = null, k = null, es = null, ready = false, heard = 0, sending = false, timer = 0, chain = Promise.resolve(), run = 0;
 const keep = () => { try { localStorage.setItem(STORE, JSON.stringify(conf)); } catch { /* 저장소를 쓸 수 없음 */ } };
-export const secret = () => conf?.key ?? null;
-export function status() {
+const secret = () => conf?.key ?? null;
+function status() {
   if (!conf) return 'off';
   if (!navigator.onLine) return 'offline';
   return ready ? (changed().length || sending ? 'sending' : 'on') : 'connecting';
@@ -144,11 +152,12 @@ async function flush() {
   tell();
 }
 function later(ms = 300) { clearTimeout(timer); timer = setTimeout(flush, ms); }
-export const touch = () => { if (conf) { tell(); later(); } };
+const touch = () => { if (conf) { tell(); later(); } };
 
-export async function start() { conf = { key: newKey(), base: {} }; k = await keys(conf.key); keep(); connect(); }
-// 가족 것을 받아 이 휴대폰의 함께 쓰는 내용을 바꾼다. 아직 올라온 것이 없으면 false
-export async function join(key) {
+async function start() { conf = { key: newKey(), base: {} }; k = await keys(conf.key); keep(); connect(); }
+// 올라와 있는 것을 받아 이 기기의 내용을 바꾼다. 아직 올라온 것이 없으면 false
+// merge면 이 기기에만 있던 것을 지우지 않고 합친다
+async function join(key, merge = false) {
   const nk = await keys(key), res = await fetch(nk.url);
   if (!res.ok) throw new Error(res.status);
   const data = await res.json();
@@ -158,13 +167,13 @@ export async function join(key) {
   if (!Object.keys(base).length) return false;
   const theirs = new Map(Object.values(base)), mine = split(app.get());
   conf = null; // 바꾸는 동안 예전 공유로 보내지 않는다
-  app.apply([...[...mine.keys()].filter((n) => !theirs.has(n)).map((n) => [n, null]), ...theirs], true);
+  app.apply([...[...mine.keys()].filter((n) => !merge && !theirs.has(n)).map((n) => [n, null]), ...theirs], true);
   conf = { key, base }; k = nk; keep(); connect();
   return true;
 }
-export function leave() { conf = null; k = null; run++; es?.close(); es = null; ready = false; clearTimeout(timer); try { localStorage.removeItem(STORE); } catch { /* 없음 */ } tell(); }
+function leave() { conf = null; k = null; run++; es?.close(); es = null; ready = false; clearTimeout(timer); try { localStorage.removeItem(STORE); } catch { /* 없음 */ } tell(); }
 
-export async function init(hooks) {
+async function init(hooks) {
   app = hooks;
   try { const c = JSON.parse(localStorage.getItem(STORE)); if (validKey(c?.key) && c.base) conf = c; } catch { /* 공유하지 않음 */ }
   addEventListener('online', () => connect());
@@ -174,3 +183,7 @@ export async function init(hooks) {
   setInterval(() => { if (!document.hidden && conf && navigator.onLine && (Date.now() - heard > 75000 || es?.readyState === 2)) connect(); }, 10000);
   if (conf) { k = await keys(conf.key); connect(); }
 }
+return { secret, status, touch, start, join, leave, init, patch };
+}
+export const family = channel('vietnam-trip-share', splitFamily, patchFamily);
+export const mine = channel('vietnam-trip-mine', splitMine, patchMine);
