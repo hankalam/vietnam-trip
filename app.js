@@ -1,8 +1,9 @@
-import { CHECKED_AT, DAYS, BOOKINGS, CHECKS, LEAD, CHECK_WORDS, FORBIDDEN, PHRASES, PHRASE_WORDS, CONTACTS, SITUATIONS, SUGGEST, HOSPITALS, GUIDE } from './data.js';
+import { CHECKED_AT, DAYS, PLAN_B, BOOKINGS, CHECKS, LEAD, CHECK_WORDS, FORBIDDEN, PHRASES, PHRASE_WORDS, CONTACTS, SITUATIONS, SUGGEST, HOSPITALS, GUIDE } from './data.js';
 import { GOOGLE_NAME, PLACES, PLACE_CATS, AREAS } from './places.js';
 import { IMAGES, PHOTOS, ITEM_PHOTOS } from './photos.js';
 import { family as share, mine as my } from './share.js';
 import { forecast, forecastAt, loadWeather, marketRate, SPOT_NAME } from './weather.js';
+import { pdf, card, ics, vcf, csv, kml, textOf, saveFile, offlineState, fetchPhotos } from './download.js';
 import { showGoogle, showRoute } from './google.js';
 import { coordOf, legBetween, gate, straightKm, showMap, focusOn, locate } from './map.js';
 
@@ -18,7 +19,7 @@ const uid = () => 'u' + Date.now().toString(36) + Math.random().toString(36).sli
 
 // ---------- 저장 ----------
 const fresh = () => ({
-  v: 2, days: clone(DAYS), bookings: clone(BOOKINGS), checks: {}, done: {}, expenses: [],
+  v: 2, days: clone(DAYS), alts: clone(PLAN_B), use: {}, bookings: clone(BOOKINGS), checks: {}, done: {}, expenses: [],
   rate: 5.5, people: 5, party: 5, size: 0, mine: {}, lead: false, kin: [], adds: [], myAdds: [], budget: 0, // mine: 내 준비물 체크, lead: 공통 준비를 맡은 휴대폰이면 공통 항목도 체크할 수 있다
 });
 const isObj = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
@@ -56,6 +57,10 @@ const party = (s) => {
   }
   s.lead = s.lead === true;
   for (const id of Object.keys(s.mine)) if (LEAD.has(id)) { if (s.mine[id]) s.checks[id] = true; delete s.mine[id]; } // 각자에서 공통으로 옮긴 항목
+  for (const d of s.days) delete d.rain; // 예전의 '비가 오거나 힘들면' 안내. 2안으로 바꿨다
+  // 2안(날짜마다 하나)과, 2안으로 가기로 한 날짜
+  s.alts = PLAN_B.map((b) => (Array.isArray(s.alts) ? s.alts : []).find((d) => isObj(d) && d.date === b.date && Array.isArray(d.items) && d.items.every((x) => isObj(x) && typeof x.id === 'string' && validTime(x.time))) ?? clone(b));
+  if (!isObj(s.use)) s.use = {};
   // 가족 연락처, 직접 추가한 준비물(공통·내 것), 예산
   for (const k of ['kin', 'adds', 'myAdds']) s[k] = Array.isArray(s[k]) ? s[k].filter((x) => isObj(x) && typeof x.id === 'string') : [];
   if (!(Number.isFinite(s.budget) && s.budget >= 0)) s.budget = 0;
@@ -101,7 +106,14 @@ function timeOf(it) {
 }
 const tentative = (it) => Boolean(it.ref && booking(it.ref) && !booking(it.ref).time);
 const sorted = (day) => [...day.items].sort((a, b) => (timeOf(a) || '99').localeCompare(timeOf(b) || '99'));
-const findItem = (id) => { for (const d of S.days) { const it = d.items.find((x) => x.id === id); if (it) return [d, it]; } return []; };
+// 1안과 2안. 날짜마다 가기로 정한 안이 오늘 화면, 장소의 방문 날짜, 달력에 쓰인다
+const dayA = (date) => S.days.find((d) => d.date === date), dayB = (date) => S.alts.find((d) => d.date === date);
+const isB = (day) => S.alts.includes(day);
+const chosen = (date) => S.use[date] ? dayB(date) : dayA(date);
+const chosenDays = () => S.days.map((d) => chosen(d.date));
+let tab = null; // 일정 화면에서 보고 있는 안. 비어 있으면 정한 안
+const shown = () => (tab ?? (S.use[selected] ? 'b' : 'a')) === 'b' ? dayB(selected) : dayA(selected);
+const findItem = (id) => { for (const d of [...S.days, ...S.alts]) { const it = d.items.find((x) => x.id === id); if (it) return [d, it]; } return []; };
 
 // ---------- 장소와 돈 ----------
 const PL = (id) => Object.hasOwn(PLACES, id ?? '') ? { id, ...PLACES[id] } : null;
@@ -224,10 +236,10 @@ function weather(day) {
   if (!list.length) return '';
   const wet = list.some(([, w]) => w.rain >= 60);
   return `<section class="wx" aria-label="날씨 예보">${list.map(([s, w]) => `<p><b>${SPOT_NAME[s]}</b> ${w.text}, ${w.lo}~${w.hi}도, 비 올 확률 ${w.rain}%</p>`).join('')}
-    ${wet && day.rain ? `<p><b>비가 오면:</b> ${esc(day.rain)}</p>` : ''}<p class="sub">${new Date(forecastAt()).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric' })} 예보 · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p></section>`;
+    ${wet && !isB(day) && dayB(day.date) ? `<p>비가 올 수 있습니다. <button class="link" data-act="goPlan" data-id="${day.date}|b">2안 보기</button></p>` : ''}<p class="sub">${new Date(forecastAt()).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric' })} 예보 · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p></section>`;
 }
 function tomorrow(t) {
-  const d = S.days.find((x) => x.date > t), it = d && sorted(d).find((x) => timeOf(x) >= (d.date === '2027-01-30' ? '00:00' : '05:00'));
+  const d = chosenDays().find((x) => x.date > t), it = d && sorted(d).find((x) => timeOf(x) >= (d.date === '2027-01-30' ? '00:00' : '05:00'));
   return it ? `<h2>내일 미리 보기</h2><section class="card"><h3>${esc(d.title)}</h3><p>첫 일정은 <b>${esc(timeOf(it))}</b> ${esc(nameOf(it))}입니다.</p>${weather(d)}<p style="margin-top:.7rem"><button data-act="goDay" data-id="${d.date}">내일 일정 보기</button></p></section>` : '';
 }
 const spentOn = (date) => S.expenses.filter((e) => e.date === date).reduce((a, e) => a + inWon(e), 0);
@@ -239,7 +251,7 @@ function beforeTrip(t) {
   return `<header class="hero"><p class="sub">다낭 · 호이안 · 나트랑</p><h1>출발까지 ${left}일</h1>${route()}</header>
     ${open.length ? `<h2>아직 예약하지 않은 것</h2><ul>${open.map((b) => `<li><button class="ex" data-act="booking" data-id="${esc(b.id)}"><span><b>${esc(b.title)}</b><br><span class="sub">${label(b.date)}</span></span><span>입력</span></button></li>`).join('')}</ul>` : ''}
     ${todo.length ? `<h2>다음 할 일</h2>${todo.slice(0, 5).map(check).join('')}<p style="margin-top:.8rem"><a class="btn" href="#check">준비물과 할 일 전체 보기 (${todo.length}개 남음)</a></p>` : '<h2>준비를 모두 마쳤습니다</h2>'}
-    ${((l) => l.length ? `<h2>여행지 날씨</h2>${l.map((d) => `<h3 style="margin-top:.8rem">${label(d.date)}</h3>${weather(d)}`).join('')}` : '')(S.days.filter((d) => weather(d)).slice(0, 3))}
+    ${((l) => l.length ? `<h2>여행지 날씨</h2>${l.map((d) => `<h3 style="margin-top:.8rem">${label(d.date)}</h3>${weather(d)}`).join('')}` : '')(chosenDays().filter((d) => weather(d)).slice(0, 3))}
     <h2>꼭 기억할 것</h2><p class="note warn">돌아오는 비행기는 30일 새벽 2시입니다. <b>29일(금) 밤 10시</b>에 숙소에서 공항으로 출발합니다.</p>`;
 }
 
@@ -253,11 +265,11 @@ const chip = (k, v, n, on) => `<button class="${on ? 'on' : ''}" aria-pressed="$
 function visitsOf(id) {
   const b = S.bookings.find((x) => x.pid === id);
   if (b) return [{ date: b.date, time: '', text: `${label(b.date)}부터 숙박` }];
-  const all = S.days.flatMap((d) => sorted(d).filter((x) => x.p === id && !x.stay).map((x) => ({ date: d.date, time: timeOf(x), title: x.title, text: `${label(d.date)} ${timeOf(x) || '시각 미정'} 방문` })));
+  const all = chosenDays().flatMap((d) => sorted(d).filter((x) => x.p === id && !x.stay).map((x) => ({ date: d.date, time: timeOf(x), title: x.title, text: `${label(d.date)} ${timeOf(x) || '시각 미정'} 방문` })));
   // 같은 날 같은 곳에서 이어지는 일정은 처음 시각만 보여준다
   return all.filter((v, i) => i === 0 || all[i - 1].date !== v.date);
 }
-const maybeOf = (id) => S.days.flatMap((d) => d.items.filter((x) => x.p !== id && x.opts?.includes(id)).map((x) => ({ date: d.date, text: `${label(d.date)} ${x.title} 후보` })));
+const maybeOf = (id) => chosenDays().flatMap((d) => d.items.filter((x) => x.p !== id && x.opts?.includes(id)).map((x) => ({ date: d.date, text: `${label(d.date)} ${x.title} 후보` })));
 const visitTags = (id) => {
   const v = visitsOf(id), m = v.length ? [] : maybeOf(id);
   return v.map((x) => `<span class="visit">${esc(x.text)}</span>`).join('') + (m.length ? `<span class="visit maybe">${esc(m.map((x) => x.text).join(', '))}</span>` : '');
@@ -322,14 +334,14 @@ const views = {
   today() {
     const t = today();
     if (t < DAYS[0].date) return beforeTrip(t);
-    const day = S.days.find((d) => d.date === t);
+    const day = chosen(t);
     if (!day) return `<header class="hero"><h1>여행을 잘 마쳤습니다</h1>${route()}</header><h2>총 경비</h2><p class="sum">${won(total())}</p><p style="margin-top:1rem"><a class="btn" href="#backup">기록 백업하기</a></p>`;
     const rows = schedule(day), list = rows.map((r) => r.it);
     const limit = Math.max(0, toMin(nowTime()) - 30);
     const next = list.find((x) => !S.done[x.id] && timeOf(x) && toMin(timeOf(x)) >= limit);
     const stay = t < '2027-01-30' && booking(t < '2027-01-25' ? 'h1' : 'h2');
     const sp = stay && placeOf({ stay: stay.id });
-    return `<header class="hero"><p class="sub">${label(t)} · ${esc(day.city)}</p><h1>${esc(day.title)}</h1>${route()}</header>
+    return `<header class="hero"><p class="sub">${label(t)} · ${esc(day.city)}</p><h1>${esc(day.title)}</h1>${isB(day) ? '<p class="sub">2안으로 가는 날</p>' : ''}${route()}</header>
       ${weather(day)}
       <h2>다음 일정</h2>${next ? `<section class="card next"><p class="time">${esc(timeOf(next))}</p><h3>${esc(nameOf(next))}</h3>
         ${legLine(rows.find((r) => r.it === next))}${tentative(next) ? `<p>${hot}</p>` : ''}${next.note ? `<p>${esc(next.note)}</p>` : ''}${PL(next.p)?.tip ? `<p>${PL(next.p).tip}</p>` : ''}<div class="row">${placeButtons(placeOf(next), next.id)}<button class="grow" data-act="item" data-id="${esc(next.id)}">자세히</button></div></section>`
@@ -339,20 +351,27 @@ const views = {
       <h2>오늘 동선</h2>${rows.some((r) => r.spot) ? dayMap(day) : ''}<ul class="line">${rows.map(itemRow).join('')}</ul>
       <h2>오늘 쓴 돈</h2><section class="card"><div class="row" style="align-items:center;justify-content:space-between"><b>${won(spentOn(t))}</b><button data-act="expense">지출 기록</button></div></section>
       ${tomorrow(t)}
-      ${day.rain ? `<h2>비가 오거나 힘들면</h2><p>${esc(day.rain)}</p>` : ''}`;
+      <p style="margin-top:1.4rem"><button style="width:100%" data-act="goPlan" data-id="${t}|${isB(day) ? 'a' : 'b'}">오늘의 ${isB(day) ? '1안' : '2안'} 보기</button></p>`;
   },
 
   plan() {
-    const day = S.days.find((d) => d.date === selected);
-    const swap = ['dn', 'nt'].includes(day.area), rows = schedule(day);
+    const day = shown(), b = isB(day), picked = Boolean(S.use[selected]) === b;
+    const swap = !b && ['dn', 'nt'].includes(day.area), rows = schedule(day);
     return `${head('일정')}<div class="days">${S.days.map((d) => `<button data-act="day" data-id="${d.date}" ${d.date === selected ? 'aria-current="date"' : ''} aria-label="${label(d.date)} ${esc(d.city)}"><small>${wk(d.date)}</small>${at(d.date).getDate()}</button>`).join('')}</div>
-      <p class="sub dayline"><span>${label(day.date)} · ${esc(day.city)}</span><span class="swipe">옆으로 밀어 날짜 넘기기</span></p><h2 style="margin:.1rem 0 .6rem;font-size:1.4rem">${esc(day.title)}</h2>
+      <p class="sub dayline"><span>${label(day.date)} · ${esc(day.city)}</span><span class="swipe">옆으로 밀어 날짜 넘기기</span></p>
+      <div class="who-tabs two" role="group" aria-label="일정 안" style="margin:.6rem 0 .8rem">${[['a', '1안'], ['b', '2안']].map(([k, n]) => `<button class="${(k === 'b') === b ? 'on' : ''}" aria-pressed="${(k === 'b') === b}" data-act="planTab" data-id="${k}">${n}${(k === 'b') === Boolean(S.use[selected]) ? ' · 가기로 함' : ''}</button>`).join('')}</div><h2 style="margin:.1rem 0 .6rem;font-size:1.4rem">${esc(day.title)}</h2>
       ${day.tip ? `<p class="note">${esc(day.tip)}</p>` : ''}
+      ${picked ? '' : `<p style="margin-top:.8rem"><button class="btn main" style="width:100%" data-act="pickPlan">이날은 ${b ? '2안' : '1안'}으로 가기</button></p>`}
       ${weather(day)}
       ${rows.some((r) => r.spot) ? dayMap(day) : ''}${guessNote(rows)}
       <ul class="line">${rows.map(itemRow).join('') || '<li>일정이 없습니다. 아래에서 추가하세요.</li>'}</ul>
-      <div class="row" style="margin-top:1rem"><button class="btn main grow" data-act="find">추천 장소에서 추가</button><button class="grow" data-act="add">직접 추가</button>${swap ? '<button class="grow" data-act="swap">다른 날과 맞바꾸기</button>' : ''}<button class="grow" data-act="ask">AI에게 물어보기</button></div>
-      ${day.rain ? `<h2>비가 오거나 힘들면</h2><p>${esc(day.rain)}</p>` : ''}`;
+      <div class="row" style="margin-top:1rem"><button class="btn main grow" data-act="find">추천 장소에서 추가</button><button class="grow" data-act="add">직접 추가</button>${swap ? '<button class="grow" data-act="swap">다른 날과 맞바꾸기</button>' : ''}<button class="grow" data-act="ask">AI에게 물어보기</button><a class="btn grow" href="#plans">모든 날짜의 1안·2안 보기</a></div>`;
+  },
+
+  // 열흘의 1안과 2안을 나란히 보여준다
+  plans() {
+    const side = (d, k, n) => { const on = Boolean(S.use[d.date]) === (k === 'b'), go = sorted(d).filter((x) => !x.stay); return `<button class="side ${on ? 'on' : ''}" data-act="goPlan" data-id="${d.date}|${k}"><span class="tag">${n}${on ? ' · 가기로 함' : ''}</span><b>${esc(d.title)}</b><span class="sub">${go.map((x) => esc(nameOf(x))).join(' → ')}</span><span class="sub">가장 많이 걸을 때: ${WALK[Math.max(0, ...d.items.map((x) => Number(x.walk) || 0))]}</span></button>`; };
+    return `<p style="padding-top:calc(.8rem + env(safe-area-inset-top))"><a class="btn" href="#plan">일정으로</a></p>${head('1안과 2안 한눈에', '누르면 그날의 자세한 일정이 열립니다.')}${S.days.map((d) => `<h2>${label(d.date)} <span class="sub">${esc(d.city)}</span></h2><div class="sides">${side(d, 'a', '1안')}${side(dayB(d.date), 'b', '2안')}</div>`).join('')}`;
   },
 
   book() {
@@ -388,7 +407,7 @@ const views = {
   },
 
   more() {
-    const menu = [['share', '가족과 실시간 공유', share.secret() ? '공유하는 중' : '일정과 예약을 함께 보기, 내 PC 연결'], ['book', '예약', '항공, 숙소, 차량, 입장권'], ['sos', '비상 연락처', '가족, 경찰, 병원, 상황별 대처법'], ['talk', '베트남어 회화', '크게 보여주고 소리로 들려주기'], ['check', '준비물과 할 일', '출발 전 확인 목록'], ['guide', '여행 안내', '공항, 날씨, 음식, 돈, 건강, 사기 예방'], ['backup', '백업', '일정과 기록을 파일로 저장']];
+    const menu = [['share', '가족과 실시간 공유', share.secret() ? '공유하는 중' : '일정과 예약을 함께 보기, 내 PC 연결'], ['book', '예약', '항공, 숙소, 차량, 입장권'], ['sos', '비상 연락처', '가족, 경찰, 병원, 상황별 대처법'], ['talk', '베트남어 회화', '크게 보여주고 소리로 들려주기'], ['check', '준비물과 할 일', '출발 전 확인 목록'], ['guide', '여행 안내', '공항, 날씨, 음식, 돈, 건강, 사기 예방'], ['down', '내려받기', '오프라인 준비, 일정표 PDF, 달력, 연락처'], ['backup', '백업', '일정과 기록을 파일로 저장']];
     return `${head('더보기')}<div class="menu">${menu.map(([h, a, b]) => `<a href="#${h}"><span><b>${a}</b><span class="sub">${b}</span></span></a>`).join('')}</div>
       <h2>글자 크기</h2><div class="row" role="group" aria-label="글자 크기">${['보통', '크게', '아주 크게'].map((n, i) => `<button class="btn ${S.size === i ? 'main' : ''}" style="flex:1" aria-pressed="${S.size === i}" data-act="size" data-id="${i}">${n}</button>`).join('')}</div>
       <h2>휴대폰에 설치</h2><p><b>아이폰:</b> Safari 공유 버튼 → 홈 화면에 추가</p><p><b>안드로이드:</b> Chrome 메뉴 → 홈 화면에 추가</p><p class="sub" style="margin-top:.4rem">설치한 뒤 홈 화면 아이콘으로 열어 내용을 입력하세요. 아이폰은 Safari에서 입력한 내용이 옮겨지지 않을 수 있습니다.</p><p class="note" id="off" style="margin-top:.8rem">오프라인 준비 상태를 확인하는 중입니다.</p>`;
@@ -423,6 +442,14 @@ const views = {
       <h2>가족에게 안 보이는 것</h2><p>내가 챙길 것, 글자 크기</p>
       ${on ? '<h2>공유 끊기</h2><p class="sub">이 휴대폰만 공유에서 빠집니다. 지금까지의 내용은 남습니다.</p><p style="margin-top:.7rem"><button class="btn del" data-act="shareStop">공유 끊기</button></p>' : ''}${mineOn ? '<h2>내 기기 연결 끊기</h2><p class="sub">이 기기만 연결에서 빠집니다. 체크한 내용은 남습니다.</p><p style="margin-top:.7rem"><button class="btn del" data-act="myStop">내 기기 연결 끊기</button></p>' : ''}`;
   },
+  down() {
+    return `${back('내려받기')}<h2 style="margin-top:0">인터넷 없이 쓸 준비</h2><p class="note" id="ready" role="status">확인하는 중입니다.</p>
+      <p style="margin-top:.8rem"><button class="btn main" style="width:100%" data-act="getAll">앱과 사진 모두 받기</button></p><p class="sub" style="margin-top:.4rem">사진까지 약 7MB입니다. 와이파이에서 받으세요.</p>
+      <h2>길을 잃었을 때 보여 줄 카드</h2><p>이름, 가족 번호, 숙소를 베트남어로 적은 사진입니다. 부모님 휴대폰에 저장하거나 뽑아서 지갑에 넣어 드리세요.</p><p style="margin-top:.7rem"><button data-act="lostCard">카드 만들기</button></p>
+      <h2>파일로 받기</h2><p class="sub">지금 앱에 있는 내용으로 만듭니다. 일정을 고치면 다시 받으세요. 일정표와 연락처에는 예약번호와 가족 번호가 들어갑니다.</p><ul>${Object.entries(FILES).map(([k, [n, d]]) => `<li><button class="ex" data-act="getFile" data-id="${k}"><span><b>${n}</b><br><span class="sub">${d}</span></span><span>받기</span></button></li>`).join('')}</ul>
+      <p class="sub" style="margin-top:.6rem">안드로이드와 PC는 다운로드 폴더에 저장됩니다. 아이폰은 공유 창에서 ‘파일에 저장’을 누르세요.</p>
+      <h2>미리 깔아 둘 앱</h2>${APPS.map(([n, d, g, a]) => `<section class="card"><h3>${n}</h3><p>${d}</p><div class="row" style="margin-top:.7rem"><a class="btn grow" href="https://play.google.com/store/apps/details?id=${g}" target="_blank" rel="noopener" aria-label="${n} 안드로이드용">안드로이드</a><a class="btn grow" href="https://apps.apple.com/kr/app/id${a}" target="_blank" rel="noopener" aria-label="${n} 아이폰용">아이폰</a></div></section>`).join('')}`;
+  },
   backup() {
     return `${back('백업')}<p>만일에 대비해 파일로 저장해 두고, 필요할 때 다시 불러옵니다.</p><p style="margin-top:.6rem">가족과 함께 보려면 <a href="#share">실시간 공유</a>를 쓰세요.</p>
       <p class="note warn" style="margin-top:.8rem">파일에는 예약번호와 경비도 들어갑니다. 가족에게만 보내세요.</p>
@@ -431,12 +458,76 @@ const views = {
   },
 };
 
+// ---------- 내려받기 ----------
+// 파일에 넣을 내용을 만든다. 종류: [이름, 설명, 파일 이름, 만드는 함수]
+const line = (look, text) => [look, text ? textOf(text) : ''];
+const telOf = (t) => String(t).replace(/[^\d+]/g, '');
+// 출발하는 날 인천에서의 일정과 돌아온 날 인천 도착은 한국 시각, 나머지는 베트남 시각이다
+function koreanTime(date, it) {
+  const t = timeOf(it);
+  if (date === DAYS[0].date) return it.p !== 'dad' && !it.stay && t <= (booking('f1')?.time || '20:55');
+  return date === DAYS.at(-1).date && t > (booking('f3')?.time || '02:00');
+}
+const stays = () => S.bookings.filter((b) => b.type === '숙소');
+const stayPlace = (b) => PL(b.pid) ?? { ko: b.title, vi: b.vi, addr: b.addr };
+const FILES = {
+  plan: ['일정표', '날짜별 1안과 2안, 예약, 연락처를 종이로 뽑거나 부모님께 보내기 좋습니다. PDF', '베트남여행-일정표.pdf', () => pdf('베트남 가족여행 일정표', [
+    { lines: [['h1', '베트남 가족여행'], ['p', `${label(DAYS[0].date)} ~ ${label(DAYS.at(-1).date)} · ${S.people}명`], ['sub', '시각은 베트남 기준이고, 인천에서의 시각만 한국 기준입니다.']] },
+    ...[...chosenDays(), ...S.days.map((d) => S.use[d.date] ? d : dayB(d.date))].flatMap((d, i) => [
+      ...(i === S.days.length ? [{ page: true, stick: true, lines: [['h1', '다른 안'], ['sub', '날씨나 몸 상태에 따라 바꿔 갈 수 있는 일정입니다.']] }] : []),
+      { stick: true, rule: true, gap: 34, lines: [['h2', `${label(d.date)} ${isB(d) ? '2안' : '1안'}: ${d.title}`], ['sub', d.city], ['p', d.tip]] },
+      ...sorted(d).map((it) => { const p = placeOf(it); return { left: timeOf(it) || '미정', lines: [['h3', nameOf(it)], ['p', it.note], ['sub', p && [p.vi, p.addr].filter(Boolean).join(', ')]] }; }),
+      ]),
+    { page: true, stick: true, lines: [['h1', '예약']] },
+    ...[...S.bookings].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).map((b) => ({ rule: true, lines: [['h3', `${b.type} · ${b.title}${b.booked ? '' : ' (예약 전)'}`], ['p', [label(b.date), b.time, b.code && '예약번호 ' + b.code, b.phone].filter(Boolean).join(' · ')], ['sub', [stayPlace(b).vi, stayPlace(b).addr].filter(Boolean).join(', ')], ['p', b.memo]] })),
+    { stick: true, gap: 44, lines: [['h1', '급할 때 연락처']] },
+    ...[...S.kin.map((k) => [k.name, k.tel, k.note]), ...CONTACTS].map(([n, t, m]) => ({ lines: [['h3', `${n}  ${t}`], ['sub', S.kin.some((k) => k.name === n) ? m : '']] })),
+    ...HOSPITALS.map(([c, id]) => ({ lines: [['h3', `${c} 병원: ${PLACES[id].ko}`], ['sub', [PLACES[id].vi, PLACES[id].addr].filter(Boolean).join(', ')]] })),
+  ])],
+  pack: ['준비물 목록', '체크 칸이 있는 목록입니다. 내 것과 공통 모두. PDF', '베트남여행-준비물.pdf', () => {
+    const part = (lead) => [{ text: 1, items: (lead ? S.adds : S.myAdds).map((x) => [x.id, esc(x.text), 0, '']), group: '직접 추가한 것' }, ...CHECKS].flatMap((g) => {
+      const l = g.items.filter((x) => common(x[0]) === lead);
+      return l.length ? [{ stick: true, gap: 26, lines: [['h2', g.group]] }, ...l.map((x) => ({ box: true, on: ok(x), gap: 8, lines: [line('p', x[1] + (x[2] ? ' (필수)' : '')), line('sub', x[3])] }))] : [];
+    });
+    return pdf('베트남 가족여행 준비물', [{ stick: true, lines: [['h1', '내가 챙길 것']] }, ...part(false), { page: true, stick: true, lines: [['h1', '공통으로 챙길 것']] }, ...part(true),
+      { stick: true, gap: 40, lines: [['h1', '가져가면 안 되는 것']] }, ...FORBIDDEN.map(([t, x]) => ({ lines: [line('h3', t), line('p', x)] }))]);
+  }],
+  talk: ['베트남어 회화', '문장을 손가락으로 짚어 보여 주기 좋습니다. PDF', '베트남여행-회화.pdf', () => pdf('베트남어 회화', [{ stick: true, lines: [['h1', '베트남어 회화']] },
+    ...PHRASES.flatMap((g) => [{ stick: true, gap: 34, lines: [['h2', g.group]] }, ...g.items.map(([ko, vi, say]) => ({ rule: true, lines: [['sub', ko], ['h3', vi], ['sub', say]] }))])])],
+  guide: ['여행 안내와 대처법', '공항 순서, 음식, 돈, 여권 분실 같은 상황별 대처법. PDF', '베트남여행-안내.pdf', () => pdf('베트남 여행 안내', [{ stick: true, lines: [['h1', '여행 안내'], ['sub', `${CHECKED_AT}에 정리했습니다. 요금과 규정은 바뀔 수 있습니다.`]] },
+    ...GUIDE.flatMap(([t, ps]) => [{ stick: true, gap: 34, lines: [line('h2', t)] }, ...ps.map((p) => ({ lines: [line('p', '· ' + p)] }))]),
+    { page: true, stick: true, lines: [['h1', '이럴 때는 이렇게']] }, ...SITUATIONS.flatMap(([t, l]) => [{ stick: true, gap: 34, lines: [line('h2', t)] }, ...l.map((x, i) => ({ lines: [line('p', `${i + 1}. ${x}`)] }))])])],
+  ics: ['달력에 넣기', '가기로 정한 안을 휴대폰 달력에 넣습니다. 시각은 한국과 베트남 시차에 맞춰집니다.', '베트남여행-일정.ics', () => ics(chosenDays().flatMap((d) => sorted(d).filter(timeOf).map((it) => {
+    const p = placeOf(it);
+    return { id: it.id, start: Date.parse(`${d.date}T${timeOf(it)}:00+0${koreanTime(d.date, it) ? 9 : 7}:00`), min: it.dur, title: nameOf(it) + (tentative(it) ? ' (시각 미정)' : ''), place: p && [p.vi, p.addr].filter(Boolean).join(', '), note: it.note };
+  })))],
+  vcf: ['연락처에 넣기', '영사관, 병원, 가족·보험 번호를 휴대폰 연락처에 넣습니다.', '베트남여행-연락처.vcf', () => vcf([
+    ...CONTACTS.map(([n, , tel]) => ['베트남 ' + n, tel]), ...S.bookings.filter((b) => b.phone && telOf(b.phone)).map((b) => ['베트남 ' + b.title, telOf(b.phone), b.memo]), ...S.kin.map((k) => [k.name, telOf(k.tel), k.note])])],
+  kml: ['지도 앱용 장소', '추천 장소와 병원을 오프라인 지도 앱 Organic Maps나 구글 내 지도에 넣습니다. KML', '베트남여행-장소.kml', () => kml(Object.entries(AREAS).map(([a, n]) => [n, Object.keys(PLACES).map(PL).filter((p) => p.area === a && coordOf(p)).map((p) => ({ name: `${p.ko} ${p.vi ?? ''}`.trim(), note: textOf([p.desc, p.addr].filter(Boolean).join(' / ')), ll: coordOf(p) }))]))],
+  csv: ['경비 내역', '엑셀로 정산할 때 씁니다. CSV', '베트남여행-경비.csv', () => csv([['날짜', '분류', '내용', '낸 사람', '금액', '통화', '원으로'], ...[...S.expenses].sort((a, b) => a.date.localeCompare(b.date)).map((e) => [e.date, e.cat, e.title, e.by, e.amount, e.cur === 'KRW' ? '원' : '동', Math.round(inWon(e))])])],
+};
+// 미리 깔아 둘 앱: [이름, 할 일, 안드로이드 번호, 아이폰 번호]
+const APPS = [
+  ['구글 지도', '설치한 뒤 프로필 → 오프라인 지도 → 나만의 지도 선택에서 <b>다낭·호이안</b>과 <b>나트랑</b>을 각각 내려받으세요.', 'com.google.android.apps.maps', 585027354],
+  ['구글 번역', '언어 목록에서 <b>베트남어</b>와 <b>한국어</b> 옆의 내려받기를 누르세요.', 'com.google.android.apps.translate', 414706506],
+  ['Grab', '차를 부르는 앱입니다. 한국에서 문자 인증과 카드 등록까지 마치세요.', 'com.grabtaxi.passenger', 647268330],
+  ['Green SM', '전기 택시 앱입니다. 예전 이름은 Xanh SM입니다.', 'com.gsm.customer', 6446425595],
+  ['Organic Maps', '인터넷 없이 길을 찾는 지도입니다. 베트남 지도를 받은 뒤 위의 ‘지도 앱용 장소’ 파일을 여세요. 선택 사항입니다.', 'app.organicmaps', 1567437057],
+];
+async function showOffline() {
+  const s = await offlineState().catch(() => null), box = $('#ready');
+  if (!box) return;
+  if (!s) { box.textContent = '이 브라우저에서는 확인할 수 없습니다. 크롬이나 Safari로 열어 주세요.'; return; }
+  const all = s.app && s.photos === s.all;
+  box.innerHTML = `<b>${all ? '오프라인 준비가 끝났습니다.' : '아직 덜 받았습니다.'}</b><br>앱 화면과 일정: ${s.app ? '저장됨' : '아직'}<br>사진: ${s.all}장 중 ${s.photos}장 저장됨<br>날씨: ${forecastAt() ? new Date(forecastAt()).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric' }) + '에 받음' : '1월 6일부터 받을 수 있음'}`;
+}
+
 const SYNC = { off: '', on: '<b>연결됨.</b> 모두 최신 내용입니다.', sending: '<b>보내는 중입니다.</b>', connecting: '<b>연결하는 중입니다.</b> 고친 내용은 저장해 두었다가 보냅니다.', offline: '<b>인터넷이 끊겼습니다.</b> 고친 내용은 연결되면 자동으로 보냅니다.' };
 const current = () => { const h = location.hash.slice(1); return Object.hasOwn(views, h) ? h : 'today'; };
 let shownMinute = '';
 function render(top = false) {
   const v = current();
-  const tab = TABS.some((t) => t[0] === v) ? v : 'more';
+  const tab = TABS.some((t) => t[0] === v) ? v : v === 'plans' ? 'plan' : 'more';
   const strip = $('.days')?.scrollLeft;
   document.documentElement.dataset.size = S.size;
   // 같은 구글 동선이면 지도는 그대로 두고 앞뒤만 새로 그린다(다시 불러오지 않게)
@@ -456,9 +547,10 @@ function render(top = false) {
     else days.scrollLeft = strip;
   }
   if (v === 'more') offlineStatus();
+  if (v === 'down') showOffline();
   if ($('#slot')) {
     if (v === 'map') drawPlaces();
-    else routeMap(S.days.find((d) => d.date === (v === 'today' ? today() : selected)));
+    else routeMap(v === 'today' ? chosen(today()) : shown());
   }
   shownMinute = nowTime();
   if (top) { $('#view').scrollTop = 0; $('#view').focus({ preventScroll: true }); }
@@ -477,7 +569,7 @@ let swipe = null;
 function turn(step) {
   const i = S.days.findIndex((d) => d.date === selected) + step;
   if (!S.days[i]) return toast(step < 0 ? '여행 첫날입니다' : '여행 마지막 날입니다');
-  selected = S.days[i].date;
+  selected = S.days[i].date; tab = null;
   render(); view.scrollTop = 0;
   const strip = $('.days'), c = strip.querySelector('[aria-current]');
   strip.scrollTo({ left: c.offsetLeft - (strip.clientWidth - c.offsetWidth) / 2, behavior: 'smooth' });
@@ -578,8 +670,8 @@ function itemForm(it, date, pid) {
 }
 
 // 앱에 넣어 둔 사진. 여러 장이면 옆으로 넘겨 보고, 출처와 이용 조건을 함께 보여준다
-const ORIGIN = Object.fromEntries(DAYS.flatMap((d) => d.items.map((x) => [x.id, x.p])));
-const itemPhotos = (it) => ITEM_PHOTOS[it.id] && it.p === ORIGIN[it.id] ? ITEM_PHOTOS[it.id] : PHOTOS[it.stay ? booking(it.stay)?.pid : it.p];
+const ORIGIN = Object.fromEntries([...DAYS, ...PLAN_B].flatMap((d) => d.items.map((x) => [x.id, x.p])));
+const itemPhotos = (it) => ITEM_PHOTOS[it.like ?? it.id] && it.p === ORIGIN[it.id] ? ITEM_PHOTOS[it.like ?? it.id] : PHOTOS[it.stay ? booking(it.stay)?.pid : it.p];
 function gallery(names) {
   if (!names?.length) return '';
   return `${names.length > 1 ? `<p class="sub count">사진 ${names.length}장. 옆으로 넘겨 보세요.</p>` : ''}<div class="gallery${names.length > 1 ? ' many' : ''}" ${names.length > 1 ? 'tabindex="0" role="group" aria-label="사진"' : ''}>${names.map((n) => {
@@ -601,13 +693,13 @@ const PARTY = '성인 5명(60세 이상 3명, 최고령 70대)이 베트남 여�
 const dayText = (day) => `${label(day.date)} ${day.city} 일정:\n${sorted(day).map((i) => `- ${timeOf(i) || '시간 미정'} ${nameOf(i)} (${i.dur ? spend(i.dur) + ', ' : ''}${WALK[i.walk] ?? WALK[0]})`).join('\n')}`;
 function askAbout(id) {
   if (!id) {
-    const day = S.days.find((d) => d.date === selected);
-    return { about: `${label(day.date)} ${day.city}`, context: `${PARTY}\n\n${dayText(day)}`,
+    const day = shown();
+    return { about: `${label(day.date)} ${day.city} ${isB(day) ? '2안' : '1안'}`, context: `${PARTY}\n\n${dayText(day)}`,
       ideas: ['이 일정에서 부모님께 무리한 부분과 대안을 알려주세요.', '비가 오면 어떻게 바꾸면 좋을까요?', '이 날 무엇을 입고 챙겨야 할까요?'] };
   }
   const [d, it] = id.startsWith('i:') ? findItem(id.slice(2)) : [], p = it ? placeOf(it) : PL(id.slice(2));
   const name = it ? nameOf(it) : p.ko, food = ['food', 'cafe'].includes(p?.cat);
-  const day = d ?? S.days.find((x) => x.date === visitsOf(p.id)[0]?.date);
+  const day = d ?? chosenDays().find((x) => x.date === visitsOf(p.id)[0]?.date);
   return { about: name, context: `${PARTY}\n\n물어볼 곳: ${[name, p?.vi, p?.addr].filter(Boolean).join(', ')}${day ? `\n\n${dayText(day)}` : ''}`,
     ideas: food ? ['부모님이 드시기 좋은 메뉴와 주문하는 방법을 알려주세요.', '이 근처에서 5명이 가기 좋은 다른 식당을 알려주세요.', '예약이 필요한지, 붐비는 시간은 언제인지 알려주세요.']
       : p?.cat === 'stay' ? ['부모님과 5명이 묵기에 어떤지, 객실은 어떻게 나누면 좋을지 알려주세요.', '주변에 걸어서 갈 만한 곳을 알려주세요.']
@@ -622,7 +714,10 @@ function askText() {
 
 const acts = {
   close,
-  day: (id) => { selected = id; render(); $('.days [aria-current]').focus({ preventScroll: true }); },
+  planTab(id) { tab = id; render(); document.querySelector(`[data-act=planTab][data-id=${id}]`)?.focus({ preventScroll: true }); },
+  goPlan(id) { const [d, k] = id.split('|'); close(); selected = d; tab = k; if (location.hash === '#plan') render(true); else location.hash = 'plan'; },
+  pickPlan() { const b = isB(shown()); if (b) S.use[selected] = true; else delete S.use[selected]; tab = null; save(); render(); toast(`${label(selected)}은 ${b ? '2안' : '1안'}으로 정했습니다. 예약도 확인하세요.`); },
+  day: (id) => { selected = id; tab = null; render(); $('.days [aria-current]').focus({ preventScroll: true }); },
   done: (id, el) => { S.done[id] = el.checked; save(); render(); },
   whose: (id) => { who = id; render(); document.querySelector(`[data-act=whose][data-id=${id}]`)?.focus({ preventScroll: true }); },
   packing: (id) => { packing = id; render(); document.querySelector(`[data-act=packing][data-id=${id}]`)?.focus({ preventScroll: true }); },
@@ -658,7 +753,7 @@ const acts = {
       <div class="row">${p.cat === 'stay' ? `<button class="btn main grow" data-act="setStay" data-id="${stay}|${id}">우리 숙소로 정하기</button>` : `<button class="btn main grow" data-act="addPlace" data-id="${id}">일정에 추가</button>`}${placeButtons(p, 'p:' + id)}<button class="grow" data-act="zoom" data-id="${id}">지도에서 크게 보기</button><button class="grow" data-act="ask" data-id="p:${id}">AI에게 물어보기</button><button class="grow" data-act="close">닫기</button></div>`);
     fillGoogle(p);
   },
-  goDay(id) { close(); selected = id; if (location.hash === '#plan') render(true); else location.hash = 'plan'; },
+  goDay(id) { close(); selected = id; tab = null; if (location.hash === '#plan') render(true); else location.hash = 'plan'; },
   zoom(id) { close(); focusOn(coordOf(PL(id))); $('#slot')?.scrollIntoView({ block: 'center' }); },
   addPlace(id) {
     const inArea = (d) => ({ dn: ['2027-01-22', '2027-01-24'], ha: ['2027-01-24', '2027-01-24'], nt: ['2027-01-25', '2027-01-29'] })[PLACES[id].area].every((x, i) => i ? d <= x : d >= x);
@@ -684,7 +779,7 @@ const acts = {
   },
   doSwap(id) {
     const a = S.days.find((d) => d.date === selected), b = S.days.find((d) => d.date === id);
-    for (const k of ['items', 'city', 'title', 'tip', 'rain']) [a[k], b[k]] = [b[k], a[k]];
+    for (const k of ['items', 'city', 'title', 'tip']) [a[k], b[k]] = [b[k], a[k]];
     save(); close(); render(); toast(`${label(b.date)} 일정과 바꿨습니다. 차량과 입장권 예약도 확인하세요.`);
   },
   ask(id) {
@@ -757,6 +852,29 @@ const acts = {
   },
   delExpense(id) { if (!confirm('이 지출을 삭제할까요?')) return; S.expenses = S.expenses.filter((e) => e.id !== id); save(); close(); render(); },
   rate: () => form('rate', '', '환율, 인원, 예산', `${field('rate', '100동은 몇 원인가요?', S.rate, 'inputmode="decimal" required')}<p style="margin-top:.5rem"><button type="button" data-act="marketRate">오늘 환율 가져오기</button></p>${field('budget', '전체 예산 (원, 선택)', S.budget || '', 'inputmode="numeric" placeholder="예: 5,000,000"')}${field('people', '여행 인원', S.people, 'type="number" min="1" max="30" required')}`),
+  async getAll(_, el) {
+    if (!navigator.onLine) return toast('인터넷에 연결한 뒤 다시 눌러 주세요.');
+    if (!('caches' in window) || !('serviceWorker' in navigator)) return toast('이 브라우저에서는 저장할 수 없습니다. 크롬이나 Safari로 열어 주세요.');
+    const name = el.textContent;
+    el.disabled = true;
+    try {
+      const reg = await navigator.serviceWorker.register('sw.js'); reg.update().catch(() => {});
+      const bad = await fetchPhotos((n, all) => { el.textContent = `사진 받는 중 ${n}/${all}`; });
+      freshWeather();
+      toast(bad ? `사진 ${bad}장을 받지 못했습니다. 다시 눌러 주세요.` : '모두 받았습니다');
+    } catch { toast('받지 못했습니다. 인터넷과 휴대폰의 남은 공간을 확인해 주세요.'); }
+    el.disabled = false; el.textContent = name; showOffline();
+  },
+  async getFile(id, el) {
+    const [, , name, make] = FILES[id], mark = el.lastElementChild;
+    if (id === 'csv' && !S.expenses.length) return toast('아직 적은 지출이 없습니다');
+    el.disabled = true; mark.textContent = '만드는 중';
+    try { if (await saveFile(await make(), name) === 'saved') toast('다운로드 폴더에 저장했습니다'); } catch { toast('파일을 만들지 못했습니다. 다시 눌러 주세요.'); }
+    el.disabled = false; mark.textContent = '받기';
+  },
+  lostCard: () => open(`<form data-form="lostCard"><h2 id="sheet-title">길을 잃었을 때 카드</h2>${S.kin.length ? `<p>전화번호: ${esc(S.kin.slice(0, 3).map((k) => k.name).join(', '))}</p>` : '<p class="note warn"><a href="#sos">비상 연락처</a>에 가족 번호를 먼저 넣으세요. 지금 만들면 가족 번호 없이 나옵니다.</p>'}${stays().some((b) => stayPlace(b).vi || b.addr) ? '' : '<p class="note" style="margin-top:.6rem">숙소를 정하면 숙소 이름과 주소도 들어갑니다.</p>'}
+    ${field('name', '이름 (여권 영문)', '', 'required maxlength="40" autocomplete="off" placeholder="예: KIM YEONGHUI"')}${field('ill', '병이나 먹는 약 (선택, 영어로)', '', 'maxlength="80" autocomplete="off" placeholder="예: High blood pressure"')}<p class="sub" style="margin-top:.5rem">적은 내용은 카드에만 들어가고 앱에 저장되지 않습니다.</p>
+    <div class="row"><button class="btn main grow" type="submit">카드 받기</button><button class="grow" type="button" data-act="close">취소</button></div></form>`),
   async export() {
     const name = `베트남여행-${today()}.json`;
     const file = new File([JSON.stringify(S, null, 1)], name, { type: 'application/json' });
@@ -824,7 +942,8 @@ const forms = {
     if (next.opts && !next.opts.includes(next.p)) { if (next.p && next.p in PLACES) next.opts = [next.p, ...next.opts]; else delete next.opts; }
     next.vi = f.vi.trim(); next.ll = ll;
     if (old) old.items = old.items.filter((x) => x.id !== next.id);
-    S.days.find((d) => d.date === f.date).items.push(next);
+    // 고치던 안에 그대로 넣는다. 새로 추가할 때는 보고 있던 안, 다른 날이면 가기로 정한 안
+    (old ? (isB(old) ? dayB : dayA)(f.date) : f.date === selected ? shown() : chosen(f.date)).items.push(next);
   },
   booking(f, id) {
     const ll = parseLL(f.ll);
@@ -890,6 +1009,16 @@ document.addEventListener('input', (e) => {
 document.addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target, { form: kind, id } = f.dataset;
+  if (kind === 'lostCard') {
+    const ink = '#14211f', soft = '#566663', hotels = stays().map((b) => [b, stayPlace(b)]).filter(([, p]) => p.vi || p.addr);
+    card([[46, 700, ink, f.name.value.trim(), 4], [30, 400, soft, 'Người Hàn Quốc · 한국인', 26], [40, 400, ink, 'Tôi bị lạc và không nói được tiếng Việt. Xin gọi điện cho gia đình tôi.', 4], [28, 400, soft, '길을 잃었고 베트남어를 못합니다. 가족에게 전화해 주세요.', 20],
+      ...S.kin.slice(0, 3).map((k) => [50, 700, '#b3261e', `${k.name}  ${k.tel}`, 10]),
+      ...(hotels.length ? [[34, 700, ink, '\nKhách sạn của tôi (숙소)', 6], ...hotels.flatMap(([b, p]) => [[34, 400, ink, p.vi || p.ko, 2], [28, 400, soft, [p.addr, b.phone].filter(Boolean).join(' · '), 12]])] : []),
+      ...(f.ill.value.trim() ? [[34, 700, ink, '\nBệnh / Thuốc (병, 먹는 약)', 6], [34, 400, ink, f.ill.value.trim(), 10]] : []),
+      [34, 700, ink, '\nCấp cứu 115 · Công an 113', 6], [28, 400, soft, '영사안전콜센터 +82-2-3210-0404 (24시간)', 0]])
+      .then((b) => saveFile(b, `비상카드-${f.name.value.trim().replace(/[^\p{L}\d]+/gu, '-')}.jpg`)).then((r) => { if (r === 'cancel') return; close(); toast(r === 'saved' ? '다운로드 폴더에 저장했습니다' : '카드를 만들었습니다'); }).catch(() => toast('카드를 만들지 못했습니다. 다시 눌러 주세요.'));
+    return;
+  }
   if (kind === 'joinLink') { const link = readLink(f.link.value); if (link) askJoin(link); else toast('링크를 다시 확인해 주세요.'); return; }
   const err = forms[kind](Object.fromEntries(new FormData(f)), id);
   if (err) {
