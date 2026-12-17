@@ -1,5 +1,5 @@
 // 파일을 고쳐 다시 올릴 때 버전 숫자를 올리면 휴대폰의 앱도 갱신된다.
-const CACHE = 'vietnam-trip-v24';
+const CACHE = 'vietnam-trip-v25';
 // 한 번 본 지도 조각은 보관해 두고 데이터가 없을 때 다시 쓴다
 const TILES = 'vietnam-trip-tiles', TILE_MAX = 800;
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'data.js', 'places.js', 'geo.js', 'map.js', 'photos.js', 'google.js', 'share.js', 'weather.js', 'download.js', 'vendor/leaflet.js', 'vendor/leaflet.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
