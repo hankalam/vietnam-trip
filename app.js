@@ -15,9 +15,11 @@ const clone = (v) => JSON.parse(JSON.stringify(v));
 const uid = () => 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 // ---------- 저장 ----------
+// 각자 챙길 것을 따로 체크하는 다섯 사람. 이름은 휴대폰에서 바꾼다
+const NAMES = ['나', '가족 1', '가족 2', '가족 3', '가족 4'];
 const fresh = () => ({
   v: 2, days: clone(DAYS), bookings: clone(BOOKINGS), checks: {}, done: {}, expenses: [],
-  rate: 5.5, people: 5, party: 5, size: 0,
+  rate: 5.5, people: 5, party: 5, size: 0, names: clone(NAMES), packs: NAMES.map(() => ({})),
 });
 const isObj = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 const validTime = (t) => t === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
@@ -46,6 +48,13 @@ const party = (s) => {
     if (GONE[x.p]) x.p = GONE[x.p];
     if (x.opts) x.opts = [...new Set(x.opts.map((o) => GONE[o] ?? o))];
   }
+  // 한 사람분으로 저장하던 '각자' 체크는 첫 번째 사람에게 옮긴다
+  if (!Array.isArray(s.packs) || s.packs.length !== NAMES.length || !s.packs.every(isObj)) {
+    s.packs = NAMES.map(() => ({}));
+    for (const [id] of CHECKS.flatMap((g) => g.items)) if (!LEAD.has(id) && s.checks[id]) { s.packs[0][id] = true; delete s.checks[id]; }
+  }
+  if (!Array.isArray(s.names)) s.names = [];
+  s.names = NAMES.map((n, i) => typeof s.names[i] === 'string' && s.names[i].trim() ? s.names[i].trim().slice(0, 12) : n);
   if (s.party !== 5) { if (s.people === 3) s.people = 5; s.party = 5; }
   return s;
 };
@@ -141,7 +150,12 @@ const total = () => S.expenses.reduce((a, e) => a + inWon(e), 0);
 let selected = DAYS.some((d) => d.date === today()) ? today() : DAYS[0].date;
 const head = (t, s = '') => `<header class="head"><h1>${t}</h1>${s ? `<p class="sub">${s}</p>` : ''}</header>`;
 const back = (t, s) => `<p style="padding-top:calc(.8rem + env(safe-area-inset-top))"><a class="btn" href="#more">더보기로</a></p>${head(t, s)}`;
-const check = ([id, text, must, why]) => `<label class="chk todo"><input type="checkbox" data-act="check" data-id="${id}" ${S.checks[id] ? 'checked' : ''}><span><span class="what">${text}</span>${must ? ' <b class="must">필수</b>' : ''} <span class="tag who">${LEAD.has(id) ? '대표' : '각자'}</span>${why ? `<br><span class="sub">${why}</span>` : ''}</span></label>`;
+const whatOf = ([id, text, must, why]) => `<span><span class="what">${text}</span>${must ? ' <b class="must">필수</b>' : ''} <span class="tag who">${LEAD.has(id) ? '대표' : '각자'}</span>${why ? `<br><span class="sub">${why}</span>` : ''}</span>`;
+const checkBox = (x, on, key) => `<label class="chk todo"><input type="checkbox" data-act="check" data-id="${key}" ${on ? 'checked' : ''}>${whatOf(x)}</label>`;
+const finished = (id) => LEAD.has(id) ? Boolean(S.checks[id]) : S.packs.every((p) => p[id]);
+// 대표 일은 체크 한 개, 각자 챙길 것은 다섯 사람의 이름을 하나씩 누른다
+const check = (x) => LEAD.has(x[0]) ? checkBox(x, S.checks[x[0]], x[0])
+  : `<div class="each ${finished(x[0]) ? 'fin' : ''}" role="group" aria-label="${x[1]}">${whatOf(x)}<div class="five">${S.names.map((n, k) => `<button aria-pressed="${Boolean(S.packs[k][x[0]])}" data-act="tick" data-id="${k}|${x[0]}">${esc(n)}</button>`).join('')}</div></div>`;
 const phrases = (g) => PHRASES[g].items.map(([ko, vi, say], i) => `<button class="ph" data-act="phrase" data-id="${g}-${i}"><span class="sub">${ko}</span><b lang="vi">${vi}</b><span class="sub">${say}</span></button>`).join('');
 const hot = '<span class="tag hot">시간 미확정</span>';
 
@@ -176,7 +190,7 @@ const legLine = (r) => r?.leg ? `<p><b>${clock(r.start - r.leg.min)}</b>에 출�
 
 function beforeTrip(t) {
   const left = Math.round((at(DAYS[0].date) - at(t)) / 864e5);
-  const todo = CHECKS.flatMap((g) => g.items).filter(([id]) => !S.checks[id]);
+  const todo = CHECKS.flatMap((g) => g.items).filter(([id]) => !finished(id));
   const open = S.bookings.filter((b) => !b.booked);
   return `<header class="hero"><p class="sub">다낭 · 호이안 · 나트랑</p><h1>출발까지 ${left}일</h1>${route()}</header>
     ${open.length ? `<h2>아직 예약하지 않은 것</h2><ul>${open.map((b) => `<li><button class="ex" data-act="booking" data-id="${esc(b.id)}"><span><b>${esc(b.title)}</b><br><span class="sub">${label(b.date)}</span></span><span>입력</span></button></li>`).join('')}</ul>` : ''}
@@ -184,7 +198,7 @@ function beforeTrip(t) {
     <h2>꼭 기억할 것</h2><p class="note warn">돌아오는 비행기는 30일 새벽 2시입니다. <b>29일(금) 밤 10시</b>에 숙소에서 공항으로 출발합니다.</p>`;
 }
 
-let packing = 'all', who = 'all'; // 준비물 보기: 전체·필수만·안 한 것만, 모두·대표·각자
+let packing = 'all', who = 'all', person = -1; // 준비물 보기: 전체·필수만·안 한 것만, 모두·대표·각자, 사람(-1은 5명 한눈에)
 // 추천 장소 찾기
 const F = { area: today() >= '2027-01-25' ? 'nt' : 'dn', cat: 'all' };
 const GLYPH = { sight: '볼', park: '놀', food: '식', cafe: '카', spa: '쉼', shop: '쇼', stay: '숙' };
@@ -290,13 +304,15 @@ const views = {
   },
   talk() { return `${back('베트남어 회화', '문장을 누르면 크게 보입니다. 한글 발음은 대략적인 표기입니다.')}${PHRASES.map((g, i) => `<h2>${g.group}</h2>${phrases(i)}`).join('')}`; },
   check() {
+    const solo = who === 'each' && person >= 0, ok = (x) => solo ? Boolean(S.packs[person][x[0]]) : finished(x[0]);
     const mine = (x) => who === 'all' || (who === 'lead') === LEAD.has(x[0]);
-    const all = CHECKS.flatMap((g) => g.items).filter(mine), must = all.filter((x) => x[2]), done = (l) => l.filter((x) => S.checks[x[0]]).length;
-    const show = { all: () => true, must: (x) => x[2], left: (x) => !S.checks[x[0]] }[packing];
-    const part = (g) => { const own = g.items.filter(mine), l = own.filter(show); return l.length ? `<h2>${g.group} <span class="sub">${done(own)}/${own.length}</span></h2>${l.map(check).join('')}` : ''; };
-    const body = CHECKS.map(part).join('');
+    const all = CHECKS.flatMap((g) => g.items).filter(mine), must = all.filter((x) => x[2]), done = (l) => l.filter(ok).length;
+    const show = { all: () => true, must: (x) => x[2], left: (x) => !ok(x) }[packing];
+    const part = (g) => { const own = g.items.filter(mine), l = own.filter(show); return l.length ? `<h2>${g.group} <span class="sub">${done(own)}/${own.length}</span></h2>${l.map((x) => solo ? checkBox(x, ok(x), `${person}|${x[0]}`) : check(x)).join('')}` : ''; };
+    const body = CHECKS.map(part).join(''), own = CHECKS.flatMap((g) => g.items).filter((x) => !LEAD.has(x[0]));
+    const people = `<div class="persons" role="group" aria-label="누구 것">${[-1, ...S.names.keys()].map((k) => `<button class="${person === k ? 'on' : ''}" aria-pressed="${person === k}" data-act="person" data-id="${k}"><b>${k < 0 ? '5명 한눈에' : esc(S.names[k])}</b>${k < 0 ? '' : `<span>${own.filter((x) => S.packs[k][x[0]]).length}/${own.length}</span>`}</button>`).join('')}<button data-act="names">이름 바꾸기</button></div>`;
     return `${back('준비물과 할 일')}<div class="who-tabs" role="group" aria-label="누가">${[['all', '모두'], ['lead', '대표가 할 것'], ['each', '각자 챙길 것']].map(([k, n]) => `<button class="${who === k ? 'on' : ''}" aria-pressed="${who === k}" data-act="whose" data-id="${k}">${n}</button>`).join('')}</div>
-      <p class="sub" style="margin:.6rem 0">${{ all: '대표는 일행 5명 몫을 한 번에, 각자는 사람마다 따로 챙깁니다.', lead: '한 사람이 5명 몫까지 하는 일입니다.', each: '사람마다 따로 챙깁니다. 각자 자기 휴대폰에서 체크하세요.' }[who]}</p><p class="note">필수 <b>${must.length}개 중 ${done(must)}개</b>, 전체 ${all.length}개 중 ${done(all)}개를 마쳤습니다.</p>
+      <p class="sub" style="margin:.6rem 0">${{ all: '대표는 일행 5명 몫을 한 번에, 각자는 사람마다 따로 챙깁니다.', lead: '한 사람이 5명 몫까지 하는 일입니다.', each: '이름을 고르면 그 사람 것만 보입니다. 해당 없는 것은 체크하고 넘어가세요.' }[who]}</p>${who === 'each' ? people : ''}<p class="note">${solo ? `<b>${esc(S.names[person])}</b>: ` : who === 'each' ? '5명 모두 챙긴 것: ' : ''}필수 <b>${must.length}개 중 ${done(must)}개</b>, 전체 ${all.length}개 중 ${done(all)}개를 마쳤습니다.</p>
       <div class="chips" role="group" aria-label="보기" style="margin-top:.8rem">${[['all', '전체'], ['must', '필수만'], ['left', '안 한 것만']].map(([k, n]) => `<button class="${packing === k ? 'on' : ''}" aria-pressed="${packing === k}" data-act="packing" data-id="${k}">${n}</button>`).join('')}</div>
       ${body || '<p>모두 마쳤습니다.</p>'}
       <h2>가져가면 안 되는 것</h2><dl class="ban">${FORBIDDEN.map(([t, x]) => `<dt>${t}</dt><dd>${x}</dd>`).join('')}</dl>`;
@@ -454,7 +470,13 @@ const acts = {
   done: (id, el) => { S.done[id] = el.checked; save(); render(); },
   whose: (id) => { who = id; render(); document.querySelector(`[data-act=whose][data-id=${id}]`)?.focus({ preventScroll: true }); },
   packing: (id) => { packing = id; render(); document.querySelector(`[data-act=packing][data-id=${id}]`)?.focus({ preventScroll: true }); },
-  check: (id, el) => { S.checks[id] = el.checked; save(); render(); },
+  person: (k) => { person = Number(k); render(); document.querySelector(`[data-act=person][data-id="${k}"]`)?.focus({ preventScroll: true }); },
+  names: () => form('names', '', '이름 바꾸기', `<p class="sub">이름은 이 휴대폰에만 저장됩니다.</p>${S.names.map((n, k) => field('n' + k, `${k + 1}번째 사람`, n, 'maxlength="12"')).join('')}`),
+  tick(id) {
+    const [k, x] = id.split('|'); S.packs[k][x] = !S.packs[k][x]; save(); render();
+    document.querySelector(`[data-act=tick][data-id="${id}"]`)?.focus({ preventScroll: true });
+  },
+  check(id, el) { const [k, x] = id.split('|'); if (x) S.packs[k][x] = el.checked; else S.checks[id] = el.checked; save(); render(); },
   size: (id) => { S.size = Number(id); save(); render(); },
   item(id) {
     const [d, it] = findItem(id); if (!it) return;
@@ -578,6 +600,7 @@ const acts = {
 const parseLL = (s) => { if (!s?.trim()) return null; const v = s.replace(/[()]/g, '').split(',').map(Number); return isLL(v) && Math.abs(v[0]) <= 90 && Math.abs(v[1]) <= 180 ? v : undefined; };
 const BAD_LL = '좌표는 16.0683, 108.2249 같은 모양으로 넣어주세요.';
 const forms = {
+  names(f) { S.names = NAMES.map((n, k) => f['n' + k].trim() || n); },
   item(f, id) {
     const ll = parseLL(f.ll);
     if (ll === undefined) return BAD_LL;
