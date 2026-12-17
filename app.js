@@ -1,5 +1,7 @@
 import { CHECKED_AT, DAYS, BOOKINGS, CHECKS, PHRASES, CONTACTS, HOSPITALS, GUIDE } from './data.js';
 import { PLACES, PLACE_CATS, AREAS } from './places.js';
+import { PHOTOS } from './photos.js';
+import { GOOGLE_KEY, showRating } from './google.js';
 import { coordOf, legBetween, showMap, focusOn, locate } from './map.js';
 
 const KEY = 'vietnam-trip-v2', OLD_KEY = 'vietnam-trip-v1';
@@ -347,6 +349,14 @@ function itemForm(it, date, pid) {
     <label class="f">메모<textarea name="note" rows="3">${esc(it?.note)}</textarea></label>`, it && ['delItem', it.id]);
 }
 
+// 앱에 넣어 둔 사진. 출처와 이용 조건을 함께 보여준다
+function photo(id) {
+  const f = PHOTOS[id]; if (!f) return '';
+  const name = f.cap ?? PLACES[id].ko;
+  return `<figure class="photo"><img src="img/${f.file}" width="${f.w}" height="${f.h}" alt="${esc(name)}"><figcaption>${f.food ? `<b>${esc(name)} 예시이며 이 식당 사진이 아닙니다.</b> ` : f.cap ? esc(name) + '. ' : ''}사진: <a href="${esc(f.src)}" target="_blank" rel="noopener">${esc(f.by)}</a>, ${f.licUrl ? `<a href="${esc(f.licUrl)}" target="_blank" rel="noopener">${esc(f.lic)}</a>` : esc(f.lic)}</figcaption></figure>`;
+}
+const ratingSlot = (p) => `<section class="rating"><h3>구글 평점과 사진</h3><div id="rating">${GOOGLE_KEY ? '' : `<a class="btn" href="${esc(mapUrl(p))}" target="_blank" rel="noopener">구글 지도에서 평점·사진 보기</a>`}</div></section>`;
+const rate = (p) => { if (GOOGLE_KEY && p?.id && $('#rating')) showRating($('#rating'), `${p.vi}, ${p.addr}`, coordOf(p)); };
 const facts = (p) => `<p style="margin-top:.7rem">${p.desc ?? ''}</p>${p.tip ? `<p class="note" style="margin-top:.7rem"><b>부모님과 갈 때:</b> ${p.tip}</p>` : ''}${p.hours || p.price || p.shows ? `<dl class="facts">${p.hours ? `<dt>영업시간</dt><dd>${p.hours}</dd>` : ''}${p.price ? `<dt>가격</dt><dd>${p.price}</dd>` : ''}${p.shows ? `<dt>공연</dt><dd>${p.shows}</dd>` : ''}</dl>` : ''}`;
 
 // 받침에 맞춰 '로/으로'를 붙인다
@@ -362,10 +372,11 @@ const acts = {
     const [d, it] = findItem(id); if (!it) return;
     const p = placeOf(it);
     open(`<p class="sub">${label(d.date)} ${esc(timeOf(it))}</p><h2 id="sheet-title">${esc(nameOf(it))}</h2><p><span class="tag">${esc(it.kind)}</span><span class="tag">${WALK[it.walk] ?? WALK[0]}</span>${it.dur ? `<span class="tag">${spend(it.dur)}</span>` : ''}${tentative(it) ? hot : ''}</p>
-      ${it.note ? `<p style="margin-top:.7rem">${esc(it.note)}</p>` : ''}${p?.id ? facts(p) : ''}${p ? `<p class="sub" lang="vi" style="margin-top:.5rem">${esc([p.vi, p.addr].filter(Boolean).join(', '))}</p>` : ''}
+      ${it.note ? `<p style="margin-top:.7rem">${esc(it.note)}</p>` : ''}${p?.id ? photo(p.id) + facts(p) + ratingSlot(p) : ''}${p ? `<p class="sub" lang="vi" style="margin-top:.5rem">${esc([p.vi, p.addr].filter(Boolean).join(', '))}</p>` : ''}
       ${it.stay && !p ? '<p class="note" style="margin-top:.7rem">숙소를 정하면 지도와 택시 카드가 생깁니다.</p>' : ''}
       <div class="row">${placeButtons(p, it.id)}<button class="grow" data-act="editItem" data-id="${esc(it.id)}">수정·날짜 이동</button><button class="grow" data-act="close">닫기</button></div>
       ${it.opts?.length > 1 ? `<h3 style="margin-top:1.4rem">다른 추천으로 바꾸기</h3>${it.opts.filter((o) => o !== it.p && PL(o)).map((o) => `<button class="pl" data-act="pick2" data-id="${esc(it.id)}|${o}"><i class="dot ${PLACES[o].cat}">${GLYPH[PLACES[o].cat]}</i><span><b>${PLACES[o].ko}</b>${PLACES[o].badge ? `<span class="badge">${PLACES[o].badge}</span>` : ''}<span class="desc">${PLACES[o].desc}</span></span></button>`).join('')}` : ''}`);
+    rate(p);
   },
   pick2(id) { const [i, o] = id.split('|'), it = findItem(i)[1]; it.p = o; save(); close(); render(); toast(`${ro(PLACES[o].ko)} 바꿨습니다`); },
   filter(id) { const [k, v] = id.split(':'); F[k] = v; render(); document.querySelector(`[data-id="${id}"]`)?.focus({ preventScroll: true }); },
@@ -375,8 +386,9 @@ const acts = {
   place(id) {
     const p = PL(id), stay = p.area === 'nt' ? 'h2' : 'h1';
     open(`<p class="sub">${AREAS[p.area]} · ${PLACE_CATS[p.cat]} · ${fromStay(p)}</p><h2 id="sheet-title">${p.ko}</h2>${p.badge ? `<p><span class="badge">${p.badge}</span></p>` : ''}
-      ${visitsOf(id).map((v) => `<button class="when" data-act="goDay" data-id="${v.date}"><span><b>${esc(v.text)}</b>${v.title ? `<br>${esc(v.title)}` : ''}</span><span>그날 일정 보기</span></button>`).join('') || `<p class="sub">${esc(maybeOf(id).map((v) => v.text).join(', ') || '아직 일정에 없습니다.')}</p>`}${facts(p)}<p class="sub" lang="vi" style="margin-top:.5rem">${esc(p.vi)}, ${esc(p.addr)}</p>
+      ${visitsOf(id).map((v) => `<button class="when" data-act="goDay" data-id="${v.date}"><span><b>${esc(v.text)}</b>${v.title ? `<br>${esc(v.title)}` : ''}</span><span>그날 일정 보기</span></button>`).join('') || `<p class="sub">${esc(maybeOf(id).map((v) => v.text).join(', ') || '아직 일정에 없습니다.')}</p>`}${photo(id)}${facts(p)}${ratingSlot(p)}<p class="sub" lang="vi" style="margin-top:.5rem">${esc(p.vi)}, ${esc(p.addr)}</p>
       <div class="row">${p.cat === 'stay' ? `<button class="btn main grow" data-act="setStay" data-id="${stay}|${id}">우리 숙소로 정하기</button>` : `<button class="btn main grow" data-act="addPlace" data-id="${id}">일정에 추가</button>`}${placeButtons(p, 'p:' + id)}<button class="grow" data-act="zoom" data-id="${id}">지도에서 크게 보기</button><button class="grow" data-act="close">닫기</button></div>`);
+    rate(p);
   },
   goDay(id) { close(); selected = id; if (location.hash === '#plan') render(true); else location.hash = 'plan'; },
   zoom(id) { close(); focusOn(coordOf(PL(id))); $('#slot')?.scrollIntoView({ block: 'center' }); },

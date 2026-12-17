@@ -8,3 +8,9 @@
 - 휴대폰에 설치하려면 HTTPS 주소에 올려야 한다. 빌드 없이 `index.html`, `app.js`, `data.js`, `places.js`, `geo.js`, `map.js`, `vendor/`, `styles.css`, `sw.js`, `manifest.webmanifest`, `icons/`를 그대로 올리면 된다.
 - 다시 올릴 때는 `sw.js`의 `CACHE` 버전 숫자를 올린다.
 - 예약번호나 숙소 주소는 `data.js`에 적지 말고 앱에서 입력한다. 올린 파일은 주소를 아는 누구나 볼 수 있다.
+
+## 사진과 구글 평점
+
+- `photos.js`와 `img/`의 사진은 위키미디어 공용의 자유 이용 사진입니다. 작가와 이용 조건은 상세 화면의 사진 아래에 나옵니다.
+- 구글 평점은 저장하지 않고 열 때마다 구글 공식 부품으로 불러옵니다. `google.js`의 `GOOGLE_KEY`에 키를 넣으면 켜지고, 비어 있으면 구글 지도로 가는 버튼이 나옵니다.
+- 키는 웹사이트 `https://hankalam.github.io`와 `Maps JavaScript API`, `Places UI Kit`으로 제한하고 하루 사용량 한도를 정한 것만 넣으세요.
