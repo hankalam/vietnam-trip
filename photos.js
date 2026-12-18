@@ -1,5 +1,7 @@
 // 위키미디어 공용의 자유 이용 사진. 크기를 줄이고 webp로 바꿨다. ex: 그 장소가 아닌 예시
 export const IMAGES = {
+  'cargo-0': {"w":640,"h":480,"cap":"카고 클럽의 바삭한 돼지고기 국수","by":"Mike Hauser","lic":"CC BY 2.0","licUrl":"https://creativecommons.org/licenses/by/2.0/","src":"https://www.flickr.com/photos/35314767@N00/8072323383"},
+  'phoHong-0': {"w":640,"h":480,"cap":"포홍 쌀국수 가게 앞","by":"Prince Roy","lic":"CC BY 2.0","licUrl":"https://creativecommons.org/licenses/by/2.0/","src":"https://www.flickr.com/photos/17352537@N00/13528119454"},
   'bana-4': {"w":640,"h":456,"cap":"골든브리지","by":"Ray in Manila","lic":"CC BY 2.0","licUrl":"https://creativecommons.org/licenses/by/2.0","src":"https://commons.wikimedia.org/wiki/File:The_Golden_Bridge,_Ba_Na_Hills,_Vietnam.jpg"},
   'banacable-2': {"w":640,"h":389,"cap":"바나힐 케이블카","by":"vtt","lic":"CC BY-SA 3.0","licUrl":"https://creativecommons.org/licenses/by-sa/3.0","src":"https://commons.wikimedia.org/wiki/File:BaNaHillsCableCar.jpg"},
   'french-1': {"w":640,"h":434,"cap":"하늘에서 본 프랑스 마을","by":"Vivu Vietnam","lic":"CC BY-SA 4.0","licUrl":"https://creativecommons.org/licenses/by-sa/4.0","src":"https://commons.wikimedia.org/wiki/File:Ba_Na_Hills_French_Village_castle_aerial_view_fog_Da_Nang_Vietnam.jpg"},
@@ -224,6 +226,8 @@ export const IMAGES = {
 };
 // 장소별 사진
 export const PHOTOS = {
+  cargo: ["cargo-0"],
+  phoHong: ["phoHong-0"],
   bana: ["bana-4","banacable-2","q-bn-1","french-1","banapagoda-4","p-bana-a","p-bana-b","bana-5","french-0","french-2"],
   marble: ["marble-1","marblecave-0","marblecave-3","marble-5","p-marble-a","p-marble-b","p-marble-c","p-marble-d","p-marble-e"],
   cham: ["cham-6","cham-7","cham-1","cham-5","p-cham-a","p-cham-b","p-cham-c","p-cham-d"],
