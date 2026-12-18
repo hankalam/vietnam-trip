@@ -36,7 +36,19 @@ let map, layer, me, el, tiles;
 function create() {
   el = document.createElement('div');
   el.className = 'map'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', '지도');
-  map = L.map(el, { zoomControl: true, minZoom: 9, maxZoom: 18, zoomSnap: 0.5, fadeAnimation: false });
+  // 휴대폰에서는 한 손가락으로 화면을 내리고, 지도는 두 손가락으로만 움직인다
+  const touch = matchMedia('(pointer: coarse)').matches;
+  map = L.map(el, { zoomControl: true, minZoom: 9, maxZoom: 18, zoomSnap: 0.5, fadeAnimation: false, dragging: !touch });
+  if (touch) {
+    const hint = document.createElement('p');
+    hint.className = 'maphint'; hint.textContent = '지도는 두 손가락으로 움직이세요';
+    el.append(hint);
+    let timer;
+    el.addEventListener('touchmove', (ev) => {
+      if (ev.touches.length !== 1) { hint.classList.remove('on'); return; }
+      hint.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => hint.classList.remove('on'), 1200);
+    }, { passive: true });
+  }
   map.attributionControl.setPrefix(false);
   // 맨 아래에 간단 지도를 깔아 두고, 인터넷이 되면 상세 지도가 그 위를 덮는다
   map.createPane('base').style.zIndex = 150;
