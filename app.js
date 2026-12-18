@@ -1,4 +1,4 @@
-import { CHECKED_AT, DAYS, PLAN_B, UPDATE, SWAP, TUNE, LATE, CHECKED, CHECKED2, EASY, EASY2, DOKOPT, PAST, BOOKINGS, CHECKS, LEAD, CHECK_WORDS, FORBIDDEN, PHRASES, PHRASE_WORDS, CONTACTS, SITUATIONS, SUGGEST, FEES, MEALS, TICKET, HOSPITALS, GUIDE, DAY_KIT } from './data.js';
+import { CHECKED_AT, DAYS, PLAN_B, UPDATE, SWAP, TUNE, LATE, CHECKED, CHECKED2, EASY, EASY2, DOKOPT, DOKOPT2, PAST, BOOKINGS, CHECKS, LEAD, CHECK_WORDS, FORBIDDEN, PHRASES, PHRASE_WORDS, CONTACTS, SITUATIONS, SUGGEST, FEES, MEALS, TICKET, HOSPITALS, GUIDE, DAY_KIT } from './data.js';
 import { GOOGLE_NAME, PLACES, PLACE_CATS, AREAS } from './places.js';
 import { IMAGES, PHOTOS, NEAR, ITEM_PHOTOS } from './photos.js';
 import { RATING, RATED_AT, REVIEW } from './rating.js';
@@ -86,6 +86,7 @@ const party = (s) => {
   if (!(s.plan >= 8)) swap(s, EASY, 8);
   if (!(s.plan >= 9)) swap(s, EASY2, 9);
   if (!(s.plan >= 10)) swap(s, DOKOPT, 10);
+  if (!(s.plan >= 11)) swap(s, DOKOPT2, 11);
   for (const x of s.days.flatMap((d) => d.items)) {
     if (GONE[x.p]) x.p = GONE[x.p];
     if (x.opts) x.opts = [...new Set(x.opts.map((o) => GONE[o] ?? o))];

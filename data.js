@@ -95,8 +95,8 @@ export const DAYS = [
       { id: 'w3', time: '12:20', dur: 60, title: '섬에서 점심', kind: '식사', walk: 0, p: 'vinwonders', note: '' },
       { id: 'w4', time: '13:30', dur: 40, title: '케이블카로 돌아오기', kind: '이동', walk: 1, p: 'vinwonders', note: '' },
       { id: 'w5', time: '14:40', dur: 115, title: '숙소에서 휴식', kind: '휴식', walk: 0, stay: 'h2', note: '섬에서 많이 걸은 날이라 길게 쉽니다.' },
-      { id: 'w6', time: '16:50', dur: 90, title: '마사지', kind: '휴식', walk: 0, p: 'charm', note: '하루 전에 예약하세요.' },
-      { id: 'w7', time: '18:45', dur: 75, title: '해산물 저녁', kind: '식사', walk: 0, p: 'thanhSuong', opts: ['thanhSuong', 'cookbook', 'anThoiNt'], note: '' },
+      { id: 'w6', time: '16:50', dur: 90, title: '마사지', kind: '휴식', walk: 0, p: 'charm', opts: ['charm', 'aman', 'jspa'], note: '하루 전에 예약하세요.' },
+      { id: 'w7', time: '18:45', dur: 75, title: '해산물 저녁', kind: '식사', walk: 0, p: 'thanhSuong', opts: ['thanhSuong', 'lala', 'cookbook', 'anThoiNt'], note: '' },
       { id: 'w8', time: '20:25', dur: 0, title: '숙소로 돌아오기', kind: '휴식', walk: 0, stay: 'h2', note: '' },
     ] },
   { date: '2027-01-28', city: '나트랑', area: 'nt', title: '양베이 폭포와 쇼핑',
@@ -214,6 +214,11 @@ export const TUNE = {
 export const EASY2 = {
   place: {}, book: {}, drop: {}, add: {}, text: [],
   item: {"b7":{"easy":[undefined,"린응사를 빼고 숙소에서 더 쉬다가 5시 반쯤 저녁 식당으로 가세요. 밤 용다리 불쇼를 위해 힘을 아낍니다."]},"g1":{"easy":[undefined,"오전 세 곳을 모두 빼고 숙소에서 쉬다가 11시 50분쯤 점심 식당으로 가세요. 오후 스카이라이트와 저녁은 그대로입니다."]}},
+};
+// 나트랑 도깨비 제휴 매장을 다른 추천 후보로 넣은 것(2026년 12월 18일). 저장된 일정에 한 번만 반영한다
+export const DOKOPT2 = {
+  place: {}, book: {}, drop: {}, add: {}, text: [],
+  item: {"w6":{"opts":[undefined,["charm","aman","jspa"]]},"r26-6":{"opts":[undefined,["charm","aman","jspa"]]},"r27-5":{"opts":[undefined,["charm","aman","jspa"]]},"w7":{"opts":[["thanhSuong","cookbook","anThoiNt"],["thanhSuong","lala","cookbook","anThoiNt"]]},"r27-6":{"opts":[["thanhSuong","cookbook","anThoiNt"],["thanhSuong","lala","cookbook","anThoiNt"]]}},
 };
 // 도깨비 제휴 매장을 다른 추천 후보로 넣은 것(2026년 12월 18일). 저장된 일정에 한 번만 반영한다
 export const DOKOPT = {
@@ -482,7 +487,7 @@ export const PLAN_B = [
       { id: 'r26-3', time: '10:40', dur: 40, title: '카페에서 쉬기', kind: '식사', walk: 0, p: 'cccp', opts: ['cccp', 'congNt'], note: '' },
       { id: 'r26-4', time: '11:40', dur: 45, title: '점심', kind: '식사', walk: 0, p: 'phoHanhPhuc', opts: ['phoHanhPhuc', 'nguyenLoan', 'anThoiNt'], note: '' },
       { id: 'r26-5', time: '12:45', dur: 95, title: '숙소에서 휴식', kind: '휴식', walk: 0, stay: 'h2', note: '' },
-      { id: 'r26-6', time: '14:40', dur: 90, title: '마사지', kind: '휴식', walk: 0, p: 'charm', note: '하루 전에 예약하세요. 비 오는 날은 자리가 빨리 찹니다.' },
+      { id: 'r26-6', time: '14:40', dur: 90, title: '마사지', kind: '휴식', walk: 0, p: 'charm', opts: ['charm', 'aman', 'jspa'], note: '하루 전에 예약하세요. 비 오는 날은 자리가 빨리 찹니다.' },
       { id: 'r26-7', time: '16:30', dur: 55, title: '롯데마트 구경', kind: '쇼핑', walk: 1, p: 'lotteNt', note: '시원하고 앉을 곳이 있습니다.' },
       { id: 'r26-8', time: '17:45', dur: 70, title: '저녁', kind: '식사', walk: 0, p: 'yens', opts: ['yens', 'anThoiNt', 'cookbook'], note: '' },
       { id: 'r26-9', time: '19:15', dur: 0, title: '숙소로 돌아오기', kind: '휴식', walk: 0, stay: 'h2', note: '' },
@@ -495,8 +500,8 @@ export const PLAN_B = [
       { id: 'r27-2', time: '10:50', dur: 40, title: '커피 한잔', kind: '식사', walk: 0, p: 'congNt', opts: ['congNt', 'cccp'], note: '' },
       { id: 'r27-3', time: '11:50', dur: 50, title: '점심', kind: '식사', walk: 0, p: 'nguyenLoan', opts: ['nguyenLoan', 'phoHanhPhuc', 'dvq'], note: '' },
       { id: 'r27-4', time: '13:00', dur: 115, title: '숙소에서 휴식', kind: '휴식', walk: 0, stay: 'h2', note: '' },
-      { id: 'r27-5', time: '15:15', dur: 90, title: '마사지', kind: '휴식', walk: 0, p: 'charm', note: '하루 전에 예약하세요. 비 오는 날은 자리가 빨리 찹니다.' },
-      { id: 'r27-6', time: '17:30', dur: 80, title: '해산물 저녁', kind: '식사', walk: 0, p: 'thanhSuong', opts: ['thanhSuong', 'cookbook', 'anThoiNt'], note: '실내 자리가 있는지 먼저 물어보세요.' },
+      { id: 'r27-5', time: '15:15', dur: 90, title: '마사지', kind: '휴식', walk: 0, p: 'charm', opts: ['charm', 'aman', 'jspa'], note: '하루 전에 예약하세요. 비 오는 날은 자리가 빨리 찹니다.' },
+      { id: 'r27-6', time: '17:30', dur: 80, title: '해산물 저녁', kind: '식사', walk: 0, p: 'thanhSuong', opts: ['thanhSuong', 'lala', 'cookbook', 'anThoiNt'], note: '실내 자리가 있는지 먼저 물어보세요.' },
       { id: 'r27-7', time: '19:15', dur: 0, title: '숙소로 돌아오기', kind: '휴식', walk: 0, stay: 'h2', note: '' },
     ] },
   { date: '2027-01-28', city: '나트랑', area: 'nt', title: '비 오면 쇼핑몰과 카페',
@@ -880,6 +885,9 @@ export const FEES = [
   ['onda', 4000000, '1인 약 80만 동으로 어림(90분, 할인 전)'],
   ['herbalHa', 4000000, '1인 약 80만 동으로 어림(90분)'],
   ['charm', 4000000, '1인 약 80만 동으로 어림(90분)'],
+  ['aman', 4000000, '1인 약 80만 동으로 어림(90분, 할인 전)'],
+  ['jspa', 4000000, '1인 약 80만 동으로 어림(90분, 할인 전)'],
+  ['lala', 1750000, '1인 약 35만 동으로 어림'],
   ['annam', 4000000, '1인 약 80만 동으로 어림(90분)'],
   ['iresort', 2000000, '1인 약 40만 동으로 어림'],
   ['thapBa', 2000000, '1인 약 40만 동으로 어림'],
