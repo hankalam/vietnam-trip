@@ -5,7 +5,7 @@ import { RATING, RATED_AT, REVIEW } from './rating.js';
 import { family as share, mine as my } from './share.js';
 import { forecast, forecastAt, loadWeather, marketRate, SPOT_NAME } from './weather.js';
 import { pdf, card, ics, vcf, csv, kml, textOf, saveFile, offlineState, fetchPhotos } from './download.js';
-import { showGoogle, showRoute } from './google.js';
+import { showGoogle, showRoute, showPhotos as googlePhotos } from './google.js';
 import { DOK, DOK_HOW, DOK_SAY, DOK_AT, DOK_URL } from './dok.js';
 import { coordOf, legBetween, gate, straightKm, showMap, focusOn, locate } from './map.js';
 
@@ -962,7 +962,7 @@ function gallery(names) {
 }
 const rateLine = (id) => stars(id) && `<p class="rated">${stars(id)} <span class="sub">${RATED_AT} 구글 기준</span></p>`;
 const googleSlot = '<section class="rating"><h3>구글 지도와 평점</h3><div class="gmap"></div></section>';
-const fillGoogle = (p) => p && showGoogle(sheet.querySelector('.gmap'), googleName(p), p.ko);
+const fillGoogle = (p) => { if (!p) return; showGoogle(sheet.querySelector('.gmap'), googleName(p), p.ko); if (p.cat !== 'stay') googlePhotos(sheet.querySelector('.gphotos'), REVIEW[p.id], googleName(p), p.ko); };
 const facts = (p) => `<p style="margin-top:.7rem">${p.desc ?? ''}</p>${p.tip ? `<p class="note" style="margin-top:.7rem"><b>부모님과 갈 때:</b> ${p.tip}</p>` : ''}${p.hours || p.price || p.shows ? `<dl class="facts">${p.hours ? `<dt>영업시간</dt><dd>${p.hours}</dd>` : ''}${p.price ? `<dt>가격</dt><dd>${p.price}</dd>` : ''}${p.shows ? `<dt>공연</dt><dd>${p.shows}</dd>` : ''}</dl>` : ''}`;
 
 // 받침에 맞춰 '로/으로'를 붙인다
@@ -1035,7 +1035,7 @@ const acts = {
     const [d, it] = findItem(id); if (!it) return;
     const p = placeOf(it);
     open(`<p class="sub">${label(d.date)} ${esc(timeOf(it))}</p><h2 id="sheet-title">${esc(nameOf(it))}</h2><p><span class="tag">${esc(it.kind)}</span><span class="tag">${WALK[it.walk] ?? WALK[0]}</span>${it.dur ? `<span class="tag">${spend(it.dur)}</span>` : ''}${tentative(it) ? hot : ''}</p>${((c) => c ? `<p class="rated">${c}</p>` : '')(costTag(it, d))}${rateLine(it.stay ? booking(it.stay)?.pid : it.p)}
-      ${it.note ? `<p style="margin-top:.7rem">${esc(it.note)}</p>` : ''}${it.easy ? `<p class="easy"><b>힘들면</b> ${esc(it.easy)}</p>` : ''}${p?.dok ? `<p class="easy"><b>도깨비 할인</b> ${esc(p.dok)} <a href="#dok">제휴 매장 전체</a></p>` : ''}${gallery(itemPhotos(it))}${photoLink(p, itemPhotos(it).length)}${p ? googleSlot : ''}${p?.id ? facts(p) : ''}${p ? `<p class="sub" lang="vi" style="margin-top:.5rem">${esc([p.vi, p.addr].filter(Boolean).join(', '))}</p>` : ''}
+      ${it.note ? `<p style="margin-top:.7rem">${esc(it.note)}</p>` : ''}${it.easy ? `<p class="easy"><b>힘들면</b> ${esc(it.easy)}</p>` : ''}${p?.dok ? `<p class="easy"><b>도깨비 할인</b> ${esc(p.dok)} <a href="#dok">제휴 매장 전체</a></p>` : ''}${gallery(itemPhotos(it))}<section class="gphotos" hidden></section>${photoLink(p, itemPhotos(it).length)}${p ? googleSlot : ''}${p?.id ? facts(p) : ''}${p ? `<p class="sub" lang="vi" style="margin-top:.5rem">${esc([p.vi, p.addr].filter(Boolean).join(', '))}</p>` : ''}
       ${it.stay && !p ? '<p class="note" style="margin-top:.7rem">숙소를 정하면 지도와 택시 카드가 생깁니다.</p>' : ''}
       <div class="row">${placeButtons(p, it.id)}<button class="grow" data-act="editItem" data-id="${esc(it.id)}">수정·날짜 이동</button><button class="grow" data-act="ask" data-id="i:${esc(it.id)}">AI에게 물어보기</button><button class="grow" data-act="close">닫기</button></div>
       ${it.opts?.length > 1 ? `<h3 style="margin-top:1.4rem">다른 추천으로 바꾸기</h3>${it.opts.filter((o) => o !== it.p && PL(o)).map((o) => `<button class="pl" data-act="pick2" data-id="${esc(it.id)}|${o}"><i class="dot ${PLACES[o].cat}">${GLYPH[PLACES[o].cat]}</i><span><b>${PLACES[o].ko}</b>${PLACES[o].badge ? `<span class="badge">${PLACES[o].badge}</span>` : ''}${dokTag(PLACES[o])}${stars(o, false)}<span class="desc">${PLACES[o].desc}</span></span></button>`).join('')}` : ''}`);
@@ -1049,7 +1049,7 @@ const acts = {
   place(id) {
     const p = PL(id), stay = p.area === 'nt' ? 'h2' : 'h1';
     open(`<p class="sub">${AREAS[p.area]} · ${PLACE_CATS[p.cat]} · ${fromStay(p)}</p><h2 id="sheet-title">${p.ko}</h2>${p.badge ? `<p><span class="badge">${p.badge}</span></p>` : ''}${p.dok ? `<p class="easy"><b>도깨비 할인</b> ${esc(p.dok)} <a href="#dok">제휴 매장 전체</a></p>` : ''}${rateLine(id)}${placeCost(id) ? `<p class="rated">${placeCost(id)}${FEE[TICKET[id] ?? id] ? `<br><span class="sub">${FEE[TICKET[id] ?? id].note}</span>` : ''}</p>` : ''}
-      ${visitsOf(id).map((v) => `<button class="when" data-act="goDay" data-id="${v.date}"><span><b>${esc(v.text)}</b>${v.title ? `<br>${esc(v.title)}` : ''}</span><span>그날 일정 보기</span></button>`).join('') || `<p class="sub">${esc(maybeOf(id).map((v) => v.text).join(', ') || '아직 일정에 없습니다.')}</p>`}${gallery(photosOf(id))}${photoLink(p, photosOf(id).length)}${googleSlot}${facts(p)}<p class="sub" lang="vi" style="margin-top:.5rem">${esc(p.vi)}, ${esc(p.addr)}</p>
+      ${visitsOf(id).map((v) => `<button class="when" data-act="goDay" data-id="${v.date}"><span><b>${esc(v.text)}</b>${v.title ? `<br>${esc(v.title)}` : ''}</span><span>그날 일정 보기</span></button>`).join('') || `<p class="sub">${esc(maybeOf(id).map((v) => v.text).join(', ') || '아직 일정에 없습니다.')}</p>`}${gallery(photosOf(id))}<section class="gphotos" hidden></section>${photoLink(p, photosOf(id).length)}${googleSlot}${facts(p)}<p class="sub" lang="vi" style="margin-top:.5rem">${esc(p.vi)}, ${esc(p.addr)}</p>
       <div class="row">${p.cat === 'stay' ? `<button class="btn main grow" data-act="setStay" data-id="${stay}|${id}">우리 숙소로 정하기</button>` : `<button class="btn main grow" data-act="addPlace" data-id="${id}">일정에 추가</button>`}${placeButtons(p, 'p:' + id)}<button class="grow" data-act="zoom" data-id="${id}">지도에서 크게 보기</button><button class="grow" data-act="ask" data-id="p:${id}">AI에게 물어보기</button><button class="grow" data-act="close">닫기</button></div>`);
     fillGoogle(p);
   },
