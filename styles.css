@@ -206,3 +206,7 @@ button.no{position:relative;min-height:0;padding:0;border:0;font-weight:700;curs
 #viewer button{background:#ffffff26;color:#fff;border:0;border-radius:50%;width:2.75rem;height:2.75rem;min-height:0;padding:0;font-size:1.1rem}
 #viewer .vgo{display:none;position:absolute;top:50%;left:.8rem;translate:0 -50%;font-size:1.7rem}#viewer .vgo.next{left:auto;right:.8rem}#viewer .vgo:disabled{opacity:.25}
 @media (hover:hover) and (pointer:fine){#viewer .vgo{display:block}}
+
+/* 날짜별 챙길 것과 유의사항 */
+.kitcard h3{font-size:1rem;margin:.1rem 0 .3rem}.kitcard h3+ul+h3{margin-top:.8rem}
+.kit{margin:0;padding-left:1.15rem;list-style:disc}.kit li::marker{color:var(--sea)}.kit li{margin:.2rem 0;line-height:1.5}

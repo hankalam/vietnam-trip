@@ -1,4 +1,4 @@
-import { CHECKED_AT, DAYS, PLAN_B, UPDATE, SWAP, TUNE, LATE, CHECKED, CHECKED2, EASY, EASY2, PAST, BOOKINGS, CHECKS, LEAD, CHECK_WORDS, FORBIDDEN, PHRASES, PHRASE_WORDS, CONTACTS, SITUATIONS, SUGGEST, FEES, MEALS, TICKET, HOSPITALS, GUIDE } from './data.js';
+import { CHECKED_AT, DAYS, PLAN_B, UPDATE, SWAP, TUNE, LATE, CHECKED, CHECKED2, EASY, EASY2, PAST, BOOKINGS, CHECKS, LEAD, CHECK_WORDS, FORBIDDEN, PHRASES, PHRASE_WORDS, CONTACTS, SITUATIONS, SUGGEST, FEES, MEALS, TICKET, HOSPITALS, GUIDE, DAY_KIT } from './data.js';
 import { GOOGLE_NAME, PLACES, PLACE_CATS, AREAS } from './places.js';
 import { IMAGES, PHOTOS, NEAR, ITEM_PHOTOS } from './photos.js';
 import { RATING, RATED_AT, REVIEW } from './rating.js';
@@ -300,6 +300,9 @@ function tomorrow(t) {
   const d = chosenDays().find((x) => x.date > t), it = d && sorted(d).find((x) => timeOf(x) >= (d.date === '2027-01-30' ? '00:00' : '05:00'));
   return it ? `<h2>내일 미리 보기</h2><section class="card"><h3>${esc(d.title)}</h3><p>첫 일정은 <b>${esc(timeOf(it))}</b> ${esc(nameOf(it))}입니다.</p>${weather(d)}<p style="margin-top:.7rem"><button data-act="goDay" data-id="${d.date}">내일 일정 보기</button></p></section>` : '';
 }
+// 그날 꼭 챙길 것과 유의사항
+const kitList = (t, list) => list?.length ? `<h3>${t}</h3><ul class="kit">${list.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+const kitCard = (date) => DAY_KIT[date] ? `<section class="card kitcard">${kitList('챙길 것', DAY_KIT[date].bring)}${kitList('유의사항', DAY_KIT[date].care)}</section>` : '';
 const spentOn = (date) => S.expenses.filter((e) => e.date === date).reduce((a, e) => a + inWon(e), 0);
 
 const heroTop = (s, title) => `<div class="hero-top"><div><p class="sub">${s}</p><h1>${title}</h1></div><a class="whole" href="#whole"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 2.8v4M16 2.8v4M3.5 10h17M8 14h3M8 17h6"/></svg>전체 일정</a></div>`;
@@ -311,7 +314,8 @@ function beforeTrip(t) {
     ${open.length ? `<h2>아직 예약하지 않은 것</h2><ul>${open.map((b) => `<li><button class="ex" data-act="booking" data-id="${esc(b.id)}"><span><b>${esc(b.title)}</b><br><span class="sub">${label(b.date)}</span></span><span>입력</span></button></li>`).join('')}</ul>` : ''}
     ${todo.length ? `<h2>다음 할 일</h2>${todo.slice(0, 5).map(check).join('')}<p style="margin-top:.8rem"><a class="btn" href="#check">준비물과 할 일 전체 보기 (${todo.length}개 남음)</a></p>` : '<h2>준비를 모두 마쳤습니다</h2>'}
     ${((l) => l.length ? `<h2>여행지 날씨</h2>${l.map((d) => `<h3 style="margin-top:.8rem">${label(d.date)}</h3>${weather(d)}`).join('')}` : '')(chosenDays().filter((d) => weather(d)).slice(0, 3))}
-    <h2>꼭 기억할 것</h2><p class="note warn">돌아오는 비행기는 30일 새벽 2시입니다. <b>29일(금) 밤 10시</b>에 숙소에서 공항으로 출발합니다.</p>`;
+    <h2>꼭 기억할 것</h2><p class="note warn">돌아오는 비행기는 30일 새벽 2시입니다. <b>29일(금) 밤 9시 40분</b>에 숙소에서 공항으로 출발합니다.</p>
+    <p style="margin-top:.8rem"><a class="btn" style="width:100%" href="#kit">날짜별 챙길 것과 유의사항</a></p>`;
 }
 
 let packing = 'all', who = 'mine'; // 준비물 보기: 전체·필수만·안 한 것만, 내 것·총무
@@ -512,6 +516,7 @@ const views = {
         ${legLine(rows.find((r) => r.it === next))}${tentative(next) ? `<p>${hot}</p>` : ''}${next.note ? `<p>${esc(next.note)}</p>` : ''}${PL(next.p)?.tip ? `<p>${PL(next.p).tip}</p>` : ''}<div class="row">${placeButtons(placeOf(next), next.id)}<button class="grow" data-act="item" data-id="${esc(next.id)}">자세히</button></div></section>`
         : '<p class="card">오늘 남은 일정이 없습니다. 편히 쉬세요.</p>'}
       ${day.tip ? `<p class="note" style="margin-top:.8rem">${esc(day.tip)}</p>` : ''}
+      ${DAY_KIT[t] ? `<h2>오늘 챙길 것과 유의사항</h2>${kitCard(t)}<p style="margin-top:.6rem"><a class="btn" href="#kit">모든 날짜 보기</a></p>` : ''}
       ${stay ? `<h2>숙소</h2><section class="card"><h3>${esc(stay.vi || stay.title)}</h3>${sp ? `<p class="sub">${esc(stay.addr)}</p><div class="row" style="margin-top:.7rem">${placeButtons(sp, 'b:' + stay.id)}</div>` : `<p class="sub">주소를 넣어두면 택시에서 바로 보여줄 수 있습니다.</p><p style="margin-top:.7rem"><button data-act="booking" data-id="${esc(stay.id)}">숙소 주소 넣기</button></p>`}</section>` : ''}
       <h2>오늘 동선</h2>${rows.some((r) => r.spot) ? dayMap(day) : ''}<ul class="line">${rows.map(itemRow).join('')}</ul>
       <h2>오늘 쓴 돈</h2><section class="card"><div class="row" style="align-items:center;justify-content:space-between"><b>${won(spentOn(t))}</b><button data-act="expense">지출 기록</button></div></section>
@@ -588,10 +593,17 @@ const views = {
   },
 
   more() {
-    const menu = [['share', '가족과 실시간 공유', share.secret() ? '공유하는 중' : '일정과 예약을 함께 보기, 내 PC 연결'], ['book', '예약', '항공, 숙소, 차량, 입장권'], ['sos', '비상 연락처', '가족, 경찰, 병원, 상황별 대처법'], ['talk', '베트남어 회화', '검색하고 소리로 들려주기'], ['check', '준비물과 할 일', '출발 전 확인 목록'], ['guide', '여행 안내', '공항, 날씨, 음식, 돈, 건강, 사기 예방'], ['down', '내려받기', '오프라인 준비, 일정표 PDF, 달력, 연락처'], ['backup', '백업', '일정과 기록을 파일로 저장']];
+    const menu = [['share', '가족과 실시간 공유', share.secret() ? '공유하는 중' : '일정과 예약을 함께 보기, 내 PC 연결'], ['book', '예약', '항공, 숙소, 차량, 입장권'], ['sos', '비상 연락처', '가족, 경찰, 병원, 상황별 대처법'], ['talk', '베트남어 회화', '검색하고 소리로 들려주기'], ['kit', '날짜별 챙길 것', '그날 꼭 챙길 것과 유의사항'], ['check', '준비물과 할 일', '출발 전 확인 목록'], ['guide', '여행 안내', '공항, 날씨, 음식, 돈, 건강, 사기 예방'], ['down', '내려받기', '오프라인 준비, 일정표 PDF, 달력, 연락처'], ['backup', '백업', '일정과 기록을 파일로 저장']];
     return `${head('더보기')}<div class="menu">${menu.map(([h, a, b]) => `<a href="#${h}"><span><b>${a}</b><span class="sub">${b}</span></span></a>`).join('')}</div>
       <h2>글자 크기</h2><div class="row" role="group" aria-label="글자 크기">${['보통', '크게', '아주 크게'].map((n, i) => `<button class="btn ${S.size === i ? 'main' : ''}" style="flex:1" aria-pressed="${S.size === i}" data-act="size" data-id="${i}">${n}</button>`).join('')}</div>
       <h2>휴대폰에 설치</h2><p><b>아이폰:</b> Safari 공유 버튼 → 홈 화면에 추가</p><p><b>안드로이드:</b> Chrome 메뉴 → 홈 화면에 추가</p><p class="sub" style="margin-top:.4rem">설치한 뒤 홈 화면 아이콘으로 열어 내용을 입력하세요. 아이폰은 Safari에서 입력한 내용이 옮겨지지 않을 수 있습니다.</p><p class="note" id="off" style="margin-top:.8rem">오프라인 준비 상태를 확인하는 중입니다.</p>`;
+  },
+
+  // 날짜와 상관없이 모든 날의 챙길 것과 유의사항
+  kit() {
+    const t = today();
+    return `${back('날짜별 챙길 것', '그날 꼭 챙길 것과 조심할 것입니다. 여행 중에는 오늘 화면에 그날 것이 나옵니다.')}
+      ${DAYS.filter((d) => DAY_KIT[d.date]).map((d) => `<h2 id="kit-${d.date}">${label(d.date)}${d.date === t ? ' <span class="tag now">오늘</span>' : ''}</h2><p class="sub">${esc(d.city)} · ${esc(d.title)}</p>${kitCard(d.date)}`).join('')}`;
   },
 
   sos() {
