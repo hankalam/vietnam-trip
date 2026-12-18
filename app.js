@@ -298,7 +298,7 @@ function weather(day) {
 }
 function tomorrow(t) {
   const d = chosenDays().find((x) => x.date > t), it = d && sorted(d).find((x) => timeOf(x) >= (d.date === '2027-01-30' ? '00:00' : '05:00'));
-  return it ? `<h2>내일 미리 보기</h2><section class="card"><h3>${esc(d.title)}</h3><p>첫 일정은 <b>${esc(timeOf(it))}</b> ${esc(nameOf(it))}입니다.</p>${weather(d)}<p style="margin-top:.7rem"><button data-act="goDay" data-id="${d.date}">내일 일정 보기</button></p></section>` : '';
+  return it ? `<h2>내일 미리 보기</h2><section class="card"><h3>${esc(d.title)}</h3><p>첫 일정은 <b>${esc(timeOf(it))}</b> ${esc(nameOf(it))}입니다.</p>${weather(d)}<p style="margin-top:.7rem"><button data-act="goDay" data-id="${d.date}">내일 일정 보기</button></p></section>${DAY_KIT[d.date] ? `<h2>내일 챙길 것과 유의사항</h2>${kitCard(d.date)}` : ''}` : '';
 }
 // 그날 꼭 챙길 것과 유의사항
 const kitList = (t, list) => list?.length ? `<h3>${t}</h3><ul class="kit">${list.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
@@ -311,6 +311,7 @@ function beforeTrip(t) {
   const todo = [...CHECKS, added()].flatMap((g) => g.items).filter((x) => !ok(x) && !skipped(x) && (chief() || !common(x[0])));
   const open = !chief() ? [] : S.bookings.filter((b) => !b.booked); // 예약은 총무가 한다
   return `<header class="hero">${heroTop('다낭 · 호이안 · 나트랑', `출발까지 ${left}일`)}${route()}</header>
+    ${left === 1 ? `<h2>내일 챙길 것과 유의사항</h2>${kitCard(DAYS[0].date)}` : ''}
     ${open.length ? `<h2>아직 예약하지 않은 것</h2><ul>${open.map((b) => `<li><button class="ex" data-act="booking" data-id="${esc(b.id)}"><span><b>${esc(b.title)}</b><br><span class="sub">${label(b.date)}</span></span><span>입력</span></button></li>`).join('')}</ul>` : ''}
     ${todo.length ? `<h2>다음 할 일</h2>${todo.slice(0, 5).map(check).join('')}<p style="margin-top:.8rem"><a class="btn" href="#check">준비물과 할 일 전체 보기 (${todo.length}개 남음)</a></p>` : '<h2>준비를 모두 마쳤습니다</h2>'}
     ${((l) => l.length ? `<h2>여행지 날씨</h2>${l.map((d) => `<h3 style="margin-top:.8rem">${label(d.date)}</h3>${weather(d)}`).join('')}` : '')(chosenDays().filter((d) => weather(d)).slice(0, 3))}
