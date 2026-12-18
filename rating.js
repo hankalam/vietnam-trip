@@ -101,7 +101,16 @@ export const RATING = {
   p4Nt: [4.9,17560],
   alpaca: [4.8,7276],
   mixGreek: [4.6,3328],
-  haMarket: [4.4,42]
+  haMarket: [4.4,42],
+  onda: [4.6,824],
+  themHaiSan: [4.8,10622],
+  zozo: [4.9,7530],
+  tom82: [4.8,994],
+  phoXua: [4.4,4160],
+  anGi: [5.0,613],
+  aman: [4.9,12631],
+  jspa: [4.9,16747],
+  lala: [4.8,4044],
 };
 // 구글 고유번호. 후기 목록을 여는 데 쓴다
 export const REVIEW = {
@@ -206,4 +215,13 @@ export const REVIEW = {
   alpaca: 'ChIJBQeZkHtncDERDHPjUfZwEys',
   mixGreek: 'ChIJ5S5cM3tncDERceyRUdd5ops',
   haMarket: 'ChIJD47JAAAPQjERWUdFsCdyDME',
+  onda: 'ChIJYUgmRgAZQjERkP0HRsTfUAA',
+  themHaiSan: 'ChIJN84BNSQXQjERyy7N3rDXisc',
+  zozo: 'ChIJGy6TbwAXQjER3V4a4hKhD90',
+  tom82: 'ChIJs05S-7oXQjERLDXVAPxR44A',
+  phoXua: 'ChIJM256IX8OQjERO0dx1ky1bsM',
+  anGi: 'ChIJNYGnyPQPQjEREI0HZlneBkY',
+  aman: 'ChIJF2tkw87cXaYRex6nauPji3Y',
+  jspa: 'ChIJG0eAw9JncDER11yEqn9M9-g',
+  lala: 'ChIJIdBzNQBncDERF_21qmpF6i0',
 };
