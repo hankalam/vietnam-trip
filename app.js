@@ -1,7 +1,8 @@
-import { CHECKED_AT, DAYS, PLAN_B, UPDATE, SWAP, TUNE, LATE, CHECKED, CHECKED2, EASY, EASY2, DOKOPT, DOKOPT2, LATER, LATER2, PAST, BOOKINGS, CHECKS, LEAD, CHECK_WORDS, FORBIDDEN, PHRASES, PHRASE_WORDS, CONTACTS, SITUATIONS, SUGGEST, FEES, MEALS, TICKET, HOSPITALS, GUIDE, DAY_KIT } from './data.js';
+import { CHECKED_AT, DAYS, PLAN_B, UPDATE, SWAP, TUNE, LATE, CHECKED, CHECKED2, EASY, EASY2, DOKOPT, DOKOPT2, LATER, LATER2, KUU, PAST, BOOKINGS, CHECKS, LEAD, CHECK_WORDS, FORBIDDEN, PHRASES, PHRASE_WORDS, CONTACTS, SITUATIONS, SUGGEST, FEES, MEALS, TICKET, HOSPITALS, GUIDE, DAY_KIT } from './data.js';
 import { GOOGLE_NAME, PLACES, PLACE_CATS, AREAS } from './places.js';
 import { IMAGES, PHOTOS, NEAR, ITEM_PHOTOS } from './photos.js';
 import { RATING, RATED_AT, REVIEW } from './rating.js';
+import { MENU, MENU_AT, MENU_SRC } from './menu.js';
 import { family as share, mine as my } from './share.js';
 import { forecast, forecastAt, loadWeather, marketRate, SPOT_NAME } from './weather.js';
 import { pdf, card, ics, vcf, csv, kml, textOf, saveFile, offlineState, fetchPhotos } from './download.js';
@@ -72,7 +73,7 @@ function swap(s, M, plan) {
     if (!isObj(x)) continue;
     if (x.p) x.p = to(x.p);
     if (Array.isArray(x.opts)) x.opts = [...new Set(x.opts.map(to))];
-    for (const [k, [was, now]] of Object.entries(M.item[x.id] ?? {})) if (JSON.stringify(x[k]) === JSON.stringify(was)) x[k] = clone(now);
+    for (const [k, [was, now]] of Object.entries(M.item[x.id] ?? {})) if (JSON.stringify(x[k]) === JSON.stringify(was)) { if (now === undefined) delete x[k]; else x[k] = clone(now); }
   }
   s.plan = plan;
 }
@@ -89,6 +90,7 @@ const party = (s) => {
   if (!(s.plan >= 11)) swap(s, DOKOPT2, 11);
   if (!(s.plan >= 12)) swap(s, LATER, 12);
   if (!(s.plan >= 13)) swap(s, LATER2, 13);
+  if (!(s.plan >= 14)) swap(s, KUU, 14);
   for (const x of s.days.flatMap((d) => d.items)) {
     if (GONE[x.p]) x.p = GONE[x.p];
     if (x.opts) x.opts = [...new Set(x.opts.map((o) => GONE[o] ?? o))];
@@ -331,7 +333,7 @@ let packing = 'all', who = 'mine'; // 준비물 보기: 전체·필수만·안 �
 // 추천 장소 찾기
 const plain = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s/g, '');
 const F = { q: '', area: today() >= '2027-01-25' ? 'nt' : 'dn', cat: 'all' };
-const GLYPH = { sight: '볼', park: '놀', food: '식', cafe: '카', spa: '쉼', shop: '쇼', stay: '숙' };
+const GLYPH = { sight: '볼', park: '놀', food: '식', cafe: '카', snack: '간', money: '환', spa: '쉼', shop: '쇼', stay: '숙' };
 const chip = (k, v, n, on) => `<button class="${on ? 'on' : ''}" aria-pressed="${on}" data-act="filter" data-id="${k}:${v}">${n}</button>`;
 // 이 장소를 언제 가는지. 숙소는 묵는 기간, 나머지는 일정의 날짜와 시각
 function visitsOf(id) {
@@ -397,7 +399,7 @@ function hits() {
   const list = found();
   return `<h2>${F.q ? `‘${esc(F.q)}’ 찾은 곳` : `${AREAS[F.area]} ${F.cat === 'all' ? '추천' : F.cat === 'mine' ? '내 일정' : PLACE_CATS[F.cat]}`} ${list.length}곳</h2>
       ${F.cat === 'mine' && !F.q ? '<p class="sub">가는 순서대로 나옵니다. 지도의 숫자는 1월의 날짜입니다.</p>' : ''}
-      ${list.length ? `<p class="sub">왼쪽 동그라미를 누르면 위 지도에서 그곳을 보여 줍니다.</p><ul>${list.map((p) => `<li class="spot"><button class="dot ${p.cat}" data-act="spot" data-id="${p.id}" aria-label="${p.ko} 위 지도에서 보기">${GLYPH[p.cat]}</button><button class="pl" data-act="place" data-id="${p.id}"><span><b>${p.ko}</b>${dokTag(p)}${p.badge ? `<span class="badge">${p.badge}</span>` : ''}${visitTags(p.id)}<span class="desc">${p.desc}</span><span class="sub">${fromStay(p)}</span></span></button><div class="gline"><p>${stars(p.id)}${openMap(p)}</p>${placeCost(p.id)}</div></li>`).join('')}</ul>` : `<p>${F.q ? '찾는 장소가 없습니다. 다른 낱말로 찾거나, 일정에서 직접 추가하세요.' : '이 지역에는 해당하는 장소가 없습니다. 위에서 다른 종류를 골라보세요.'}</p>`}
+      ${list.length ? `<p class="sub">왼쪽 동그라미를 누르면 위 지도에서 그곳을 보여 줍니다.</p><ul>${list.map((p) => `<li class="spot"><button class="dot ${p.cat}" data-act="spot" data-id="${p.id}" aria-label="${p.ko} 위 지도에서 보기">${GLYPH[p.cat]}</button><button class="pl" data-act="place" data-id="${p.id}"><span><b>${p.ko}</b>${dokTag(p)}${p.badge ? `<span class="badge">${p.badge}</span>` : ''}${visitTags(p.id)}<span class="desc">${p.desc}</span>${p.glance ? `<span class="glance">${p.glance}</span>` : ''}<span class="sub">${fromStay(p)}</span></span></button><div class="gline"><p>${stars(p.id)}${openMap(p)}</p>${placeCost(p.id)}</div></li>`).join('')}</ul>` : `<p>${F.q ? '찾는 장소가 없습니다. 다른 낱말로 찾거나, 일정에서 직접 추가하세요.' : '이 지역에는 해당하는 장소가 없습니다. 위에서 다른 종류를 골라보세요.'}</p>`}
       <p class="sub" style="margin-top:1rem">${CHECKED_AT}에 조사했습니다. 직접 가본 후기가 아니라 미쉐린 가이드 목록, 공개 지도, 여행 안내 글을 바탕으로 골랐습니다. 평점과 후기 수는 ${RATED_AT} 구글 지도 기준입니다. 가기 전에 구글 지도에서 영업 여부를 확인하세요.</p>`;
 }
 const drawPlaces = () => showMap($('#slot'), found().map((p) => ({ ll: coordOf(p), text: F.cat === 'mine' && !F.q ? at(visitsOf(p.id)[0].date).getDate() : GLYPH[p.cat], cls: p.cat, name: [p.ko, ...visitsOf(p.id).map((x) => x.text)].join(', '), onClick: () => acts.place(p.id) })), { key: `map-${F.area}-${F.cat}-${F.q}` });
@@ -409,7 +411,7 @@ const spentRow = (e) => `<li><button class="ex" data-act="expense" data-id="${es
 const newest = () => S.expenses.map((e, i) => [e, i]).sort((a, b) => b[0].date.localeCompare(a[0].date) || b[1] - a[1]).map((x) => x[0]);
 // 예상 비용의 이름표. 입장권은 한 번만 사므로 장소 이름, 식사와 마사지는 갈 때마다 내므로 장소@일정, 장소로 알 수 없는 식사는 i:일정
 const FEE = Object.fromEntries(FEES.map(([p, vnd, note]) => [p, { vnd, note }]));
-const EVERY = { food: '식비', cafe: '식비', spa: '마사지' };
+const EVERY = { food: '식비', cafe: '식비', snack: '식비', spa: '마사지' };
 function feeKey(it) {
   if (MEALS[it.id] && it.p === ORIGIN[it.id]) return 'i:' + it.id;
   const p = TICKET[it.p] ?? it.p;
@@ -501,7 +503,7 @@ const ICONS = {
   rise: '<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 5v4M5 10l1.800 1.800M19 10l-1.800 1.800"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400"/>', moon: '<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>',
 };
 const icon = (k) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
-const bitOf = (x) => x.kind === '항공' ? 'plane' : x.stay && x.kind !== '식사' ? 'bed' : x.kind === '이동' ? 'car' : x.kind === '식사' ? (PLACES[x.p]?.cat === 'cafe' ? 'cafe' : 'food') : { spa: 'spa', shop: 'shop' }[PLACES[x.p]?.cat] ?? (x.kind === '쇼핑' ? 'shop' : 'sight');
+const bitOf = (x) => x.kind === '항공' ? 'plane' : x.stay && x.kind !== '식사' ? 'bed' : x.kind === '이동' ? 'car' : x.kind === '식사' ? (['cafe', 'snack'].includes(PLACES[x.p]?.cat) ? 'cafe' : 'food') : { spa: 'spa', shop: 'shop' }[PLACES[x.p]?.cat] ?? (x.kind === '쇼핑' ? 'shop' : 'sight');
 const COVER = { '2027-01-21': 'icn', '2027-01-22': 'dragon', '2027-01-23': 'bana', '2027-01-24': 'boat', '2027-01-25': 'cham', '2027-01-26': 'ponagar', '2027-01-27': 'vinwonders', '2027-01-28': 'damMarket', '2027-01-29': 'honchong', '2027-01-30': 'icn' };
 // 그날 가는 곳의 실제 사진. 대표로 정한 곳이 일정에서 빠졌으면 다른 곳에서 고른다
 function dayPhoto(d) {
@@ -830,6 +832,8 @@ const unwind = () => { if (!unwinding && history.state?.sheet && !sheet.open) { 
 history.scrollRestoration = 'manual';
 if (history.state?.sheet) history.replaceState(null, '');
 sheet.addEventListener('close', unwind);
+// 닫힌 상세 안의 구글 지도는 내려서 뒤에서 데이터와 배터리를 쓰지 않게 한다
+sheet.addEventListener('close', () => sheet.querySelectorAll('.gmap iframe').forEach((f) => f.remove()));
 addEventListener('popstate', () => {
   if (viewer.open) { unwinding = false; if (!history.state?.photo) viewer.close(); return; } // 사진만 닫고 상세는 남긴다
   const ours = unwinding; unwinding = false;
@@ -845,7 +849,7 @@ let figsNow = null;
 const slideAt = () => { const t = viewer.querySelector('.slides'); return Math.round(t.scrollLeft / t.clientWidth); };
 const slideTo = (i, behavior = 'smooth') => { const t = viewer.querySelector('.slides'); t.scrollTo({ left: i * t.clientWidth, behavior }); };
 function showPhotos(el) {
-  const figs = [...(el.closest('.gallery') ?? el.closest('figure').parentNode).querySelectorAll('figure')], n = figs.length;
+  const figs = [...(el.closest('.gallery, .menu ul') ?? el.closest('figure').parentNode).querySelectorAll('figure')], n = figs.length;
   figsNow = figs;
   viewer.innerHTML = `<div class="vtop"><span class="vno" role="status"></span><button data-v="close" aria-label="사진 닫기">✕</button></div>
     <div class="slides" tabindex="0">${figs.map((f) => `<figure><div><img src="${f.querySelector('img').getAttribute('src')}" alt="${esc(f.querySelector('img').alt)}"></div><figcaption>${f.querySelector('figcaption').innerHTML}</figcaption></figure>`).join('')}</div>
@@ -936,7 +940,11 @@ function placeSelect(it, pid) {
   return `<label class="f">장소<select name="p">${opt('', '없음 또는 직접 입력')}${opt('stay:h1', '다낭 숙소')}${opt('stay:h2', '나트랑 숙소')}
     ${Object.entries(AREAS).map(([ar, an]) => Object.entries({ ...PLACE_CATS, etc: '공항·병원' }).map(([c, cn]) => { const ps = all.filter(([, p]) => p.area === ar && p.cat === c && c !== 'stay'); return ps.length ? `<optgroup label="${an} ${cn}">${ps.map(([k, p]) => opt(k, p.ko)).join('')}</optgroup>` : ''; }).join('')).join('')}</select></label>`;
 }
-const KIND_OF = { sight: '관광', park: '관광', food: '식사', cafe: '식사', spa: '휴식', shop: '쇼핑' };
+// 일정 상세에서 고를 수 있는 장소 버튼. 추천 후보와, 같은 지역의 같은 종류 장소 전체(평점 높은 순)
+const CAT_NAME = { food: '식당', cafe: '카페', snack: '간식', money: '환전·ATM', spa: '마사지', shop: '쇼핑', sight: '명소', park: '놀거리' };
+const pickBtn = (it, o) => `<button class="pl" data-act="pick2" data-id="${esc(it.id)}|${o}"><i class="dot ${PLACES[o].cat}">${GLYPH[PLACES[o].cat]}</i><span><b>${PLACES[o].ko}</b>${dokTag(PLACES[o])}${PLACES[o].badge ? `<span class="badge">${PLACES[o].badge}</span>` : ''}${stars(o, false)}<span class="desc">${PLACES[o].desc}</span></span></button>`;
+const sameKind = (it, p) => Object.keys(PLACES).filter((k) => k !== it.p && !it.opts.includes(k) && PLACES[k].area === p.area && PLACES[k].cat === p.cat).sort((a, b) => (RATING[b]?.[0] ?? 0) - (RATING[a]?.[0] ?? 0) || (RATING[b]?.[1] ?? 0) - (RATING[a]?.[1] ?? 0));
+const KIND_OF = { sight: '관광', park: '관광', food: '식사', cafe: '식사', snack: '식사', money: '쇼핑', spa: '휴식', shop: '쇼핑' };
 function itemForm(it, date, pid) {
   const pp = PL(pid);
   form('item', it?.id, it ? '일정 수정' : '일정 추가', `${field('title', '무엇을 하나요?', it?.title ?? pp?.ko, 'required maxlength="80"')}
@@ -965,7 +973,29 @@ function gallery(names) {
 const rateLine = (id) => stars(id) && `<p class="rated">${stars(id)} <span class="sub">${RATED_AT} 구글 기준</span></p>`;
 const googleSlot = '<section class="rating"><h3>구글 지도와 평점</h3><div class="gmap"></div></section>';
 const fillGoogle = (p) => p && showGoogle(sheet.querySelector('.gmap'), googleName(p), p.ko);
-const facts = (p) => `<p style="margin-top:.7rem">${p.desc ?? ''}</p>${p.tip ? `<p class="note" style="margin-top:.7rem"><b>부모님과 갈 때:</b> ${p.tip}</p>` : ''}${p.hours || p.price || p.shows ? `<dl class="facts">${p.hours ? `<dt>영업시간</dt><dd>${p.hours}</dd>` : ''}${p.price ? `<dt>가격</dt><dd>${p.price}</dd>` : ''}${p.shows ? `<dt>공연</dt><dd>${p.shows}</dd>` : ''}</dl>` : ''}`;
+// 환전소 상세에 붙는 공통 안내. 베트남가이드(2026년 12월 3일 수정) 글을 바탕으로 정리했다
+const MONEY_TIPS = `<section class="mtips"><h3>환전할 때 알아둘 것</h3><ul class="tips">
+<li><b>2026년 2월부터 단속이 세졌습니다.</b> 허가 없는 곳의 환전은 벌금 대상입니다(시행령 340/2025). 금은방이 허가를 받았는지는 알기 어렵습니다. 여행 경비 정도의 소액은 경고 수준이고 처벌 사례는 거의 없다고 하지만, 1,000달러가 넘는 큰돈은 은행에서 바꾸세요.</li>
+<li><b>무엇을 가져갈까:</b> 원화 5만원권도 받지만 깨끗한 100달러권을 더 잘 쳐줍니다. 접히거나 낙서된 지폐는 덜 쳐주거나 안 받습니다.</li>
+<li><b>바꾸기 전에:</b> 계산기로 받을 금액을 먼저 보여 달라고 하세요. 받은 돈은 자리를 뜨기 전에 세어 보세요. 나간 뒤에는 따질 수 없습니다.</li>
+<li><b>찢어진 지폐:</b> 찢어지거나 낡은 동 지폐는 다른 가게에서 안 받으니 그 자리에서 바꿔 달라고 하세요.</li>
+<li><b>공항:</b> 시내보다 약 4% 불리합니다. 첫날 쓸 돈만 바꾸세요.</li>
+<li><b>시세 참고:</b> 2026년 7월 다낭 시내 기준 100달러가 약 264만 동, 5만 원이 약 85만 동이었습니다. 은행은 여권을 요구할 수 있습니다.</li>
+</ul><p class="sub"><a href="https://vietnamguide.co.kr/%EB%B2%A0%ED%8A%B8%EB%82%A8-%ED%99%98%EC%A0%84-%EC%96%B4%EB%94%94%EC%97%90%EC%84%9C-%ED%99%98%EC%A0%84%EC%9D%84-%ED%95%B4%EC%95%BC%EB%90%A0%EA%B9%8C/" target="_blank" rel="noopener">베트남가이드 환전 안내</a> (2026년 12월 3일 수정)를 바탕으로 정리했습니다.</p></section>`;
+// ATM 상세에 붙는 공통 안내. 트래블카드 ATM 안내 글들(2025~2026년)을 바탕으로 정리했다
+const ATM_TIPS = `<section class="mtips"><h3>ATM 쓸 때 알아둘 것</h3><ul class="tips">
+<li><b>어떤 카드:</b> 트래블로그·트래블월렛 같은 트래블카드는 TPBank, VPBank ATM에서 현지 수수료가 없다는 후기가 많습니다. 화면에 수수료가 나오면 취소하고 다른 은행 ATM을 쓰세요.</li>
+<li><b>꼭 고를 것:</b> 화면에 '환전하여 출금(With conversion)'과 '환전 없이 출금(Without conversion)'이 나오면 <b>Without conversion</b>을 고르세요. 원화로 바꿔 주는 쪽은 환율이 나쁩니다.</li>
+<li><b>한도:</b> 트래블카드마다 한 달 무료 인출 한도가 있습니다(예: 월 500달러). 넘으면 수수료가 붙으니 앱에서 확인하세요.</li>
+<li><b>안전:</b> 밤에는 밝은 곳이나 건물 안 ATM을 쓰고, 비밀번호 누를 때 손으로 가리세요. 돈과 카드를 챙겼는지 꼭 확인하세요.</li>
+<li><b>창구 시간:</b> 은행 창구는 평일 오전에만 여는 곳이 많습니다. 카드가 기계에 먹히면 창구가 열 때 여권을 들고 찾아가야 하니, 가능하면 창구가 열린 시간에 쓰세요.</li>
+</ul><p class="sub"><a href="https://sudanghelp.co.kr/blog/atm-guide-2026/" target="_blank" rel="noopener">ATM 수수료 안내 (2026)</a>, <a href="https://www.tripstore.kr/blog/%EB%B2%A0%ED%8A%B8%EB%82%A8-%ED%99%98%EC%A0%84-%ED%8A%B8%EB%9E%98%EB%B8%94%EC%B9%B4%EB%93%9C-atm" target="_blank" rel="noopener">트래블카드 ATM 안내</a>를 바탕으로 정리했습니다. 은행 정책은 바뀔 수 있습니다.</p></section>`;
+// 추천 메뉴. 메뉴판 이름은 직원에게 보여 주는 용도이고, 사진은 그 가게가 아닌 같은 요리의 예시다
+const dishPic = (ko, n) => { const f = IMAGES[n]; return `<figure class="dpic"><button class="zoom" data-act="photo" aria-label="${esc(ko)} 예시 사진 크게 보기"><img src="img/${n}.webp" width="${f.w}" height="${f.h}" alt="${esc(f.cap)}" loading="lazy"></button><figcaption class="vh"><b>${esc(ko)}: ${esc(f.cap)}이며 이 가게 사진이 아닙니다.</b>${!mustCredit(f) ? '' : `<br>사진: <a href="${esc(f.src)}" target="_blank" rel="noopener">${esc(f.by)}</a>, <a href="${esc(f.licUrl)}" target="_blank" rel="noopener">${esc(f.lic)}</a>`}</figcaption></figure>`; };
+// CC BY 사진은 목록 아래에 촬영자와 조건을 보이게 적는다
+const dishCredit = (l) => { const c = [...new Set(l.map((m) => m[3]).filter((n) => n && mustCredit(IMAGES[n])))]; return c.length ? `<p class="sub credit">예시 사진: ${c.map((n) => `${esc(IMAGES[n].cap.replace(' 예시 사진', ''))} <a href="${esc(IMAGES[n].src)}" target="_blank" rel="noopener">${esc(IMAGES[n].by)}</a>, <a href="${esc(IMAGES[n].licUrl)}" target="_blank" rel="noopener">${esc(IMAGES[n].lic)}</a>`).join(' · ')}</p>` : ''; };
+const menuOf = (p) => !MENU[p.id] ? '' : `<section class="menu"><h3>추천 메뉴</h3><p class="sub">한국 사람 입맛에 잘 맞는다는 후기가 많은 메뉴입니다. 주문할 때 아래 베트남어·영어 이름을 직원에게 보여 주세요.</p><ul>${MENU[p.id].map(([ko, vi, why, pic]) => `<li class="${pic ? '' : 'np'}">${pic ? dishPic(ko, pic) : ''}<div><b>${esc(ko)}</b><span class="mvi" lang="vi">${esc(vi)}</span>${why ? `<span class="why">${esc(why)}</span>` : ''}</div></li>`).join('')}</ul>${dishCredit(MENU[p.id])}<p class="sub">${MENU_AT} 웹에서 조사하고 한 번 더 확인했습니다. 메뉴와 가격은 바뀔 수 있습니다. 사진은 이 가게 사진이 아니라 같은 요리의 예시입니다.${MENU_SRC[p.id] ? ` <a href="${esc(MENU_SRC[p.id])}" target="_blank" rel="noopener">확인한 자료</a>` : ''}</p></section>`;
+const facts = (p) => `<p style="margin-top:.7rem">${p.desc ?? ''}</p>${p.tip ? `<p class="note" style="margin-top:.7rem"><b>부모님과 갈 때:</b> ${p.tip}</p>` : ''}${p.hours || p.price || p.shows ? `<dl class="facts">${p.hours ? `<dt>영업시간</dt><dd>${p.hours}</dd>` : ''}${p.price ? `<dt>가격</dt><dd>${p.price}</dd>` : ''}${p.shows ? `<dt>공연</dt><dd>${p.shows}</dd>` : ''}</dl>` : ''}${p.cat === 'money' ? (p.badge === 'ATM' ? ATM_TIPS : MONEY_TIPS) : ''}${menuOf(p)}`;
 
 // 받침에 맞춰 '로/으로'를 붙인다
 const ro = (s) => { const c = (s.charCodeAt(s.length - 1) - 0xac00) % 28; return s + (c > 0 && c !== 8 && /[가-힣]$/.test(s) ? '으로' : '로'); };
@@ -982,7 +1012,7 @@ function askAbout(id) {
       ideas: ['이 일정에서 부모님께 무리한 부분과 대안을 알려주세요.', '비가 오면 어떻게 바꾸면 좋을까요?', '이 날 무엇을 입고 챙겨야 할까요?'] };
   }
   const [d, it] = id.startsWith('i:') ? findItem(id.slice(2)) : [], p = it ? placeOf(it) : PL(id.slice(2));
-  const name = it ? nameOf(it) : p.ko, food = ['food', 'cafe'].includes(p?.cat);
+  const name = it ? nameOf(it) : p.ko, food = ['food', 'cafe', 'snack'].includes(p?.cat);
   const day = d ?? chosenDays().find((x) => x.date === visitsOf(p.id)[0]?.date);
   return { about: name, context: `${PARTY}\n\n물어볼 곳: ${[name, p?.vi, p?.addr].filter(Boolean).join(', ')}${day ? `\n\n${dayText(day)}` : ''}`,
     ideas: food ? ['부모님이 드시기 좋은 메뉴와 주문하는 방법을 알려주세요.', '이 근처에서 5명이 가기 좋은 다른 식당을 알려주세요.', '예약이 필요한지, 붐비는 시간은 언제인지 알려주세요.']
@@ -1040,10 +1070,10 @@ const acts = {
       ${it.note ? `<p style="margin-top:.7rem">${esc(it.note)}</p>` : ''}${it.easy ? `<p class="easy"><b>힘들면</b> ${esc(it.easy)}</p>` : ''}${p?.dok ? `<p class="easy"><b>도깨비 할인</b> ${esc(p.dok)} <a href="#dok">제휴 매장 전체</a></p>` : ''}${gallery(itemPhotos(it))}${photoLink(p, itemPhotos(it).length)}${p ? googleSlot : ''}${p?.id ? facts(p) : ''}${p ? `<p class="sub" lang="vi" style="margin-top:.5rem">${esc([p.vi, p.addr].filter(Boolean).join(', '))}</p>` : ''}
       ${it.stay && !p ? '<p class="note" style="margin-top:.7rem">숙소를 정하면 지도와 택시 카드가 생깁니다.</p>' : ''}
       <div class="row">${placeButtons(p, it.id)}<button class="grow" data-act="editItem" data-id="${esc(it.id)}">수정·날짜 이동</button><button class="grow" data-act="ask" data-id="i:${esc(it.id)}">AI에게 물어보기</button><button class="grow" data-act="close">닫기</button></div>
-      ${it.opts?.length > 1 ? `<h3 style="margin-top:1.4rem">다른 추천으로 바꾸기</h3>${it.opts.filter((o) => o !== it.p && PL(o)).map((o) => `<button class="pl" data-act="pick2" data-id="${esc(it.id)}|${o}"><i class="dot ${PLACES[o].cat}">${GLYPH[PLACES[o].cat]}</i><span><b>${PLACES[o].ko}</b>${dokTag(PLACES[o])}${PLACES[o].badge ? `<span class="badge">${PLACES[o].badge}</span>` : ''}${stars(o, false)}<span class="desc">${PLACES[o].desc}</span></span></button>`).join('')}` : ''}`);
+      ${it.opts?.length > 1 ? `<h3 style="margin-top:1.4rem">다른 추천으로 바꾸기</h3>${it.opts.filter((o) => o !== it.p && PL(o)).map((o) => pickBtn(it, o)).join('')}` : ''}${it.opts && p ? ((l) => l.length ? `<details class="more"><summary>같은 지역 다른 ${CAT_NAME[p.cat] ?? '곳'} ${l.length}곳</summary>${l.map((o) => pickBtn(it, o)).join('')}</details>` : '')(sameKind(it, p)) : ''}`);
     fillGoogle(p);
   },
-  pick2(id) { const [i, o] = id.split('|'), it = findItem(i)[1]; it.p = o; save(); close(); render(); toast(`${ro(PLACES[o].ko)} 바꿨습니다`); },
+  pick2(id) { const [i, o] = id.split('|'), it = findItem(i)[1]; it.p = o; if (Array.isArray(it.opts) && !it.opts.includes(o)) it.opts.push(o); save(); close(); render(); toast(`${ro(PLACES[o].ko)} 바꿨습니다`); },
   filter(id) { const [k, v] = id.split(':'); F[k] = v; render(); document.querySelector(`[data-id="${id}"]`)?.focus({ preventScroll: true }); },
   find() { const d = S.days.find((x) => x.date === selected); F.area = selected >= '2027-01-25' ? 'nt' : d.city.includes('호이안') ? 'ha' : 'dn'; F.cat = 'all'; location.hash = 'map'; },
   findStay(id) { F.area = (id ? id === 'h2' : (current() === 'today' ? today() : selected) >= '2027-01-25') ? 'nt' : 'dn'; F.cat = 'stay'; if (location.hash === '#map') render(); else location.hash = 'map'; },
