@@ -1,4 +1,4 @@
-import { CHECKED_AT, DAYS, PLAN_B, UPDATE, SWAP, TUNE, LATE, CHECKED, CHECKED2, PAST, BOOKINGS, CHECKS, LEAD, CHECK_WORDS, FORBIDDEN, PHRASES, PHRASE_WORDS, CONTACTS, SITUATIONS, SUGGEST, FEES, MEALS, TICKET, HOSPITALS, GUIDE } from './data.js';
+import { CHECKED_AT, DAYS, PLAN_B, UPDATE, SWAP, TUNE, LATE, CHECKED, CHECKED2, EASY, PAST, BOOKINGS, CHECKS, LEAD, CHECK_WORDS, FORBIDDEN, PHRASES, PHRASE_WORDS, CONTACTS, SITUATIONS, SUGGEST, FEES, MEALS, TICKET, HOSPITALS, GUIDE } from './data.js';
 import { GOOGLE_NAME, PLACES, PLACE_CATS, AREAS } from './places.js';
 import { IMAGES, PHOTOS, NEAR, ITEM_PHOTOS } from './photos.js';
 import { RATING, RATED_AT, REVIEW } from './rating.js';
@@ -82,6 +82,7 @@ const party = (s) => {
   if (!(s.plan >= 5)) swap(s, LATE, 5);
   if (!(s.plan >= 6)) swap(s, CHECKED, 6);
   if (!(s.plan >= 7)) swap(s, CHECKED2, 7);
+  if (!(s.plan >= 8)) swap(s, EASY, 8);
   for (const x of s.days.flatMap((d) => d.items)) {
     if (GONE[x.p]) x.p = GONE[x.p];
     if (x.opts) x.opts = [...new Set(x.opts.map((o) => GONE[o] ?? o))];
@@ -240,7 +241,7 @@ function itemRow({ it, leg, late, start, no, spot }) {
     <button class="open" data-act="item" data-id="${esc(it.id)}"><b>${esc(nameOf(it))}</b>
     ${p?.badge ? `<span class="badge">${p.badge}</span>` : ''}${p?.desc ? `<span class="desc">${p.desc}</span>` : it.note ? `<span class="desc">${esc(it.note)}</span>` : ''}
     <span class="sub">${tentative(it) ? hot : ''}<span class="tag ${it.walk === 3 ? 'hot' : ''}">${WALK[it.walk] ?? WALK[0]}</span>${it.dur ? `${spend(it.dur)} 머무름` : esc(it.kind)}${it.opts?.length > 1 ? ` · 후보 ${it.opts.length}곳` : ''}</span>
-    ${late ? `<span class="tag hot">이동까지 치면 ${late}분 부족</span>` : ''}</button>
+    ${it.easy ? `<span class="easy"><b>힘들면</b> ${esc(it.easy)}</span>` : ''}${late ? `<span class="tag hot">이동까지 치면 ${late}분 부족</span>` : ''}</button>
     <label class="tick"><input type="checkbox" data-act="done" data-id="${esc(it.id)}" ${S.done[it.id] ? 'checked' : ''} aria-label="${esc(it.title)} 완료"></label>${rated || at?.vi || cost ? `<div class="gline">${rated || at?.vi ? `<p>${rated}${openMap(at)}</p>` : ''}${cost}</div>` : ''}</li>`;
 }
 const guessNote = (rows) => rows.some((r) => r.spot?.guess) ? '<p class="sub" style="margin-top:.5rem">숙소가 정해지지 않아 해변 호텔 기준으로 이동 시간을 어림했습니다. <a href="#map" data-act="findStay">추천 숙소 보기</a></p>' : '';
@@ -656,7 +657,7 @@ const FILES = {
     ...[...chosenDays(), ...S.days.map((d) => S.use[d.date] ? d : dayB(d.date)).filter(Boolean)].flatMap((d, i) => [
       ...(i === S.days.length ? [{ page: true, stick: true, lines: [['h1', '다른 안'], ['sub', '2안은 비 올 때 일정입니다.']] }] : []),
       { stick: true, rule: true, gap: 34, lines: [['h2', `${label(d.date)} ${isB(d) ? '2안(비 올 때)' : '1안'}: ${d.title}`], ['sub', d.city], ['p', d.tip]] },
-      ...sorted(d).map((it) => { const p = placeOf(it); return { left: timeOf(it) || '미정', lines: [['h3', nameOf(it)], ['p', it.note], ['sub', p && [p.vi, p.addr].filter(Boolean).join(', ')]] }; }),
+      ...sorted(d).map((it) => { const p = placeOf(it); return { left: timeOf(it) || '미정', lines: [['h3', nameOf(it)], ['p', it.note], ['p', it.easy && '힘들면: ' + it.easy], ['sub', p && [p.vi, p.addr].filter(Boolean).join(', ')]] }; }),
       ]),
     { page: true, stick: true, lines: [['h1', '예약']] },
     ...[...S.bookings].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).map((b) => ({ rule: true, lines: [['h3', `${b.type} · ${b.title}${b.booked ? '' : ' (예약 전)'}`], ['p', [label(b.date), b.time, b.code && '예약번호 ' + b.code, b.phone].filter(Boolean).join(' · ')], ['sub', [stayPlace(b).vi, stayPlace(b).addr].filter(Boolean).join(', ')], ['p', b.memo]] })),
@@ -1005,7 +1006,7 @@ const acts = {
     const [d, it] = findItem(id); if (!it) return;
     const p = placeOf(it);
     open(`<p class="sub">${label(d.date)} ${esc(timeOf(it))}</p><h2 id="sheet-title">${esc(nameOf(it))}</h2><p><span class="tag">${esc(it.kind)}</span><span class="tag">${WALK[it.walk] ?? WALK[0]}</span>${it.dur ? `<span class="tag">${spend(it.dur)}</span>` : ''}${tentative(it) ? hot : ''}</p>${((c) => c ? `<p class="rated">${c}</p>` : '')(costTag(it, d))}${rateLine(it.stay ? booking(it.stay)?.pid : it.p)}
-      ${it.note ? `<p style="margin-top:.7rem">${esc(it.note)}</p>` : ''}${gallery(itemPhotos(it))}${p ? googleSlot : ''}${p?.id ? facts(p) : ''}${p ? `<p class="sub" lang="vi" style="margin-top:.5rem">${esc([p.vi, p.addr].filter(Boolean).join(', '))}</p>` : ''}
+      ${it.note ? `<p style="margin-top:.7rem">${esc(it.note)}</p>` : ''}${it.easy ? `<p class="easy"><b>힘들면</b> ${esc(it.easy)}</p>` : ''}${gallery(itemPhotos(it))}${p ? googleSlot : ''}${p?.id ? facts(p) : ''}${p ? `<p class="sub" lang="vi" style="margin-top:.5rem">${esc([p.vi, p.addr].filter(Boolean).join(', '))}</p>` : ''}
       ${it.stay && !p ? '<p class="note" style="margin-top:.7rem">숙소를 정하면 지도와 택시 카드가 생깁니다.</p>' : ''}
       <div class="row">${placeButtons(p, it.id)}<button class="grow" data-act="editItem" data-id="${esc(it.id)}">수정·날짜 이동</button><button class="grow" data-act="ask" data-id="i:${esc(it.id)}">AI에게 물어보기</button><button class="grow" data-act="close">닫기</button></div>
       ${it.opts?.length > 1 ? `<h3 style="margin-top:1.4rem">다른 추천으로 바꾸기</h3>${it.opts.filter((o) => o !== it.p && PL(o)).map((o) => `<button class="pl" data-act="pick2" data-id="${esc(it.id)}|${o}"><i class="dot ${PLACES[o].cat}">${GLYPH[PLACES[o].cat]}</i><span><b>${PLACES[o].ko}</b>${PLACES[o].badge ? `<span class="badge">${PLACES[o].badge}</span>` : ''}${stars(o, false)}<span class="desc">${PLACES[o].desc}</span></span></button>`).join('')}` : ''}`);
