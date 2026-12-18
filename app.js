@@ -1,5 +1,5 @@
 import { CHECKED_AT, DAYS, PLAN_B, UPDATE, SWAP, TUNE, LATE, CHECKED, CHECKED2, EASY, EASY2, DOKOPT, DOKOPT2, LATER, LATER2, KUU, PAST, BOOKINGS, CHECKS, LEAD, CHECK_WORDS, FORBIDDEN, PHRASES, PHRASE_WORDS, CONTACTS, SITUATIONS, SUGGEST, FEES, MEALS, TICKET, HOSPITALS, GUIDE, DAY_KIT } from './data.js';
-import { GOOGLE_NAME, PLACES, PLACE_CATS, AREAS } from './places.js';
+import { GOOGLE_NAME, PLACES, PLACE_CATS, AREAS, WEEK } from './places.js';
 import { IMAGES, PHOTOS, NEAR, ITEM_PHOTOS } from './photos.js';
 import { RATING, RATED_AT, REVIEW } from './rating.js';
 import { MENU } from './menu.js';
@@ -243,14 +243,17 @@ const check = (x) => common(x[0]) && !chief()
 const phrases = (g, show = () => true) => PHRASES[g].items.map(([ko, vi, say], i) => !show(PHRASES[g].items[i]) ? '' : `<div class="ph"><p><span class="sub">${ko}</span><b lang="vi">${vi}</b><span class="sub">${say}</span></p><button class="say" data-act="speak" data-id="${g}-${i}" aria-label="${ko} 베트남어로 듣기">${icon('sound')}</button></div>`).join('');
 const hot = '<span class="tag hot">시간 미확정</span>';
 
+// 그날 요일의 영업시간. 요일마다 다른 곳은 WEEK(일~토)에서, 아니면 장소의 영업시간. 장소나 날짜를 바꾸면 그릴 때 다시 계산된다
+const hoursOn = (p, date) => WEEK[p.id]?.[at(date).getDay()] ?? p.hours;
+const hoursTag = (p, day) => { const h = p && day && p.cat !== 'stay' && hoursOn(p, day.date); return h ? (h === '휴무' ? `<span class="tag hot">${wk(day.date)}요일 휴무</span>` : `<span class="hrs">영업시간: ${esc(h)} (${wk(day.date)})</span>`) : ''; };
 function itemRow({ it, leg, late, start, no, spot }) {
-  const cost = costTag(it, [...S.days, ...S.alts].find((d) => d.items.includes(it)));
+  const day = [...S.days, ...S.alts].find((d) => d.items.includes(it)), cost = costTag(it, day);
   const at = placeOf(it), rated = stars(it.stay ? booking(it.stay)?.pid : it.p);
   const p = !it.stay && PL(it.p);
   return `${leg ? `<li class="leg ${leg.walk ? 'walk' : ''}"><span class="lt">${start != null ? `<b>${clock(start - leg.min)}</b> 출발` : ''}</span><span>${leg.walk ? '걸어서' : '차로'} 약 ${leg.walk ? leg.min : leg.drive}분${leg.ride ? ` + 케이블카 약 ${leg.ride}분` : ''} · ${leg.km < 1 ? Math.round(leg.km * 10) * 100 + 'm' : leg.km.toFixed(1) + 'km'}${leg.walk ? '' : ` · ${leg.booked ? '예약한 차 타기' : '그랩 부르기'}`}</span></li>` : ''}
     <li class="it ${S.done[it.id] ? 'done' : ''}"><span class="t">${esc(timeOf(it) || '미정')}${no ? `<button class="no ${it.stay ? 'home' : ''}" data-act="pin" data-id="${esc(it.id)}" aria-label="${esc(spot?.ko || nameOf(it))} 지도에서 보기">${no}</button>` : ''}</span>
     <button class="open" data-act="item" data-id="${esc(it.id)}"><b>${esc(nameOf(it))}${dokTag(p)}</b>
-    ${p?.badge ? `<span class="badge">${p.badge}</span>` : ''}${p?.desc ? `<span class="desc">${p.desc}</span>` : it.note ? `<span class="desc">${esc(it.note)}</span>` : ''}
+    ${p?.badge ? `<span class="badge">${p.badge}</span>` : ''}${p?.desc ? `<span class="desc">${p.desc}</span>` : it.note ? `<span class="desc">${esc(it.note)}</span>` : ''}${hoursTag(p, day)}
     <span class="sub">${tentative(it) ? hot : ''}<span class="tag ${it.walk === 3 ? 'hot' : ''}">${WALK[it.walk] ?? WALK[0]}</span>${it.dur ? `${spend(it.dur)} 머무름` : esc(it.kind)}${it.opts?.length > 1 ? ` · 후보 ${it.opts.length}곳` : ''}</span>
     ${it.easy ? `<span class="easy"><b>힘들면</b> ${esc(it.easy)}</span>` : ''}${late ? `<span class="tag hot">이동까지 치면 ${late}분 부족</span>` : ''}</button>
     <label class="tick"><input type="checkbox" data-act="done" data-id="${esc(it.id)}" ${S.done[it.id] ? 'checked' : ''} aria-label="${esc(it.title)} 완료"></label>${rated || at?.vi || cost ? `<div class="gline">${rated || at?.vi ? `<p>${rated}${openMap(at)}</p>` : ''}${cost}</div>` : ''}</li>`;
@@ -996,7 +999,7 @@ const dishPic = (ko, n) => { const f = IMAGES[n]; return `<figure class="dpic"><
 const dishCredit = (l) => { const c = [...new Set(l.map((m) => m[3]).filter((n) => n && mustCredit(IMAGES[n])))]; return c.length ? `<p class="sub credit">예시 사진: ${c.map((n) => `${esc(IMAGES[n].cap.replace(' 예시 사진', ''))} <a href="${esc(IMAGES[n].src)}" target="_blank" rel="noopener">${esc(IMAGES[n].by)}</a>, <a href="${esc(IMAGES[n].licUrl)}" target="_blank" rel="noopener">${esc(IMAGES[n].lic)}</a>`).join(' · ')}</p>` : ''; };
 // 상세 창 아래 현지 이름과 주소: 기사님께 보여 줄 때도 무엇인지 알 수 있게 이름표를 붙인다
 // 목록에 바로 보일 한 줄: 영업시간을 맨 앞에 두고, 한눈 정보에 이미 적힌 시간은 빼서 겹치지 않게 한다
-const glanceOf = (p) => { const g = (p.glance ?? '').split(' · ').filter(Boolean), l = [...(p.hours && p.cat !== 'stay' ? [p.hours, ...g.filter((x, i) => i || !/\d:\d\d|24시간/.test(x))] : g)]; return l.length ? `<span class="glance">${esc(l.join(' · '))}</span>` : ''; };
+const glanceOf = (p) => { const h = p.hours && p.cat !== 'stay', g = (p.glance ?? '').split(' · ').filter((x, i) => x && !(h && !i && /\d:\d\d|24시간/.test(x))); return h || g.length ? `<span class="glance">${h ? `영업시간: ${esc(p.hours)}${g.length ? ' · ' : ''}` : ''}${esc(g.join(' · '))}</span>` : ''; };
 const addrLine = (p) => p && (p.vi || p.addr) ? `<p class="sub paddr"><b>${p.addr ? '주소' : '현지 이름'}</b> <span lang="vi">${esc([p.vi, p.addr].filter(Boolean).join(', '))}</span></p>` : '';
 const menuOf = (p) => !MENU[p.id] ? '' : `<section class="dishes"><h3>추천 메뉴</h3><p class="sub">한국 사람 입맛에 잘 맞는다는 후기가 많은 메뉴입니다. 주문할 때 아래 베트남어·영어 이름을 직원에게 보여 주세요.</p><ul>${MENU[p.id].map(([ko, vi, why, pic]) => `<li class="${pic ? '' : 'np'}">${pic ? dishPic(ko, pic) : ''}<div><b>${esc(ko)}</b><span class="mvi" lang="vi">${esc(vi)}</span>${why ? `<span class="why">${esc(why)}</span>` : ''}</div></li>`).join('')}</ul>${dishCredit(MENU[p.id])}</section>`;
 const facts = (p) => `<p style="margin-top:.7rem">${p.desc ?? ''}</p>${p.tip ? `<p class="note" style="margin-top:.7rem"><b>부모님과 갈 때:</b> ${p.tip}</p>` : ''}${p.hours || p.price || p.shows ? `<dl class="facts">${p.hours ? `<dt>영업시간</dt><dd>${p.hours}</dd>` : ''}${p.price ? `<dt>가격</dt><dd>${p.price}</dd>` : ''}${p.shows ? `<dt>공연</dt><dd>${p.shows}</dd>` : ''}</dl>` : ''}${p.cat === 'money' ? (p.badge === 'ATM' ? ATM_TIPS : MONEY_TIPS) : ''}${menuOf(p)}`;
