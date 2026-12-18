@@ -1,5 +1,21 @@
 // 위키미디어 공용의 자유 이용 사진. 크기를 줄이고 webp로 바꿨다. ex: 그 장소가 아닌 예시
 export const IMAGES = {
+  'fl-bcc109-1': {"w":640,"h":480,"cap":"어묵 국수 한 그릇","by":"ekkun","lic":"CC BY-NC 2.0","licUrl":"https://creativecommons.org/licenses/by-nc/2.0/","src":"https://www.flickr.com/photo.gne?id=54024846009"},
+  'fl-bcc109-2': {"w":640,"h":480,"cap":"어묵 국수와 고명","by":"ekkun","lic":"CC BY-NC 2.0","licUrl":"https://creativecommons.org/licenses/by-nc/2.0/","src":"https://www.flickr.com/photo.gne?id=54024846049"},
+  'fl-bcc109-3': {"w":640,"h":480,"cap":"가게 안","by":"ekkun","lic":"CC BY-NC 2.0","licUrl":"https://creativecommons.org/licenses/by-nc/2.0/","src":"https://www.flickr.com/photo.gne?id=54024957585"},
+  'fl-congDn-1': {"w":640,"h":485,"cap":"카페 안","by":"ekkun","lic":"CC BY-NC 2.0","licUrl":"https://creativecommons.org/licenses/by-nc/2.0/","src":"https://www.flickr.com/photo.gne?id=54023617122"},
+  'fl-congDn-2': {"w":606,"h":800,"cap":"코코넛 커피","by":"ekkun","lic":"CC BY-NC 2.0","licUrl":"https://creativecommons.org/licenses/by-nc/2.0/","src":"https://www.flickr.com/photo.gne?id=54023617112"},
+  'fl-congDn-3': {"w":640,"h":480,"cap":"주문 받는 곳","by":"ekkun","lic":"CC BY-NC 2.0","licUrl":"https://creativecommons.org/licenses/by-nc/2.0/","src":"https://www.flickr.com/photo.gne?id=54024845929"},
+  'fl-faifo-1': {"w":640,"h":427,"cap":"카페 안","by":"ekkun","lic":"CC BY-NC 2.0","licUrl":"https://creativecommons.org/licenses/by-nc/2.0/","src":"https://www.flickr.com/photo.gne?id=52308922311"},
+  'fl-faifo-2': {"w":640,"h":427,"cap":"2층 자리","by":"ekkun","lic":"CC BY-NC 2.0","licUrl":"https://creativecommons.org/licenses/by-nc/2.0/","src":"https://www.flickr.com/photo.gne?id=52309429044"},
+  'fl-faifo-3': {"w":534,"h":800,"cap":"음료","by":"ekkun","lic":"CC BY-NC 2.0","licUrl":"https://creativecommons.org/licenses/by-nc/2.0/","src":"https://www.flickr.com/photo.gne?id=52309385968"},
+  'fl-phoXua-1': {"w":534,"h":800,"cap":"반미와 음료","by":"ekkun","lic":"CC BY-NC 2.0","licUrl":"https://creativecommons.org/licenses/by-nc/2.0/","src":"https://www.flickr.com/photo.gne?id=52308922216"},
+  'fl-phoXua-2': {"w":640,"h":427,"cap":"반미","by":"ekkun","lic":"CC BY-NC 2.0","licUrl":"https://creativecommons.org/licenses/by-nc/2.0/","src":"https://www.flickr.com/photo.gne?id=52309385823"},
+  'fl-khanh-1': {"w":640,"h":427,"cap":"반미를 만드는 마담 카인","by":"Hiên Ngô Hoàng Anh","lic":"CC BY-NC-SA 2.0","licUrl":"https://creativecommons.org/licenses/by-nc-sa/2.0/","src":"https://www.flickr.com/photo.gne?id=24073408509"},
+  'fl-skylight-1': {"w":640,"h":427,"cap":"옥상 자리와 해변 전망 (2015년)","by":"Hải Trình","lic":"CC BY-NC-SA 2.0","licUrl":"https://creativecommons.org/licenses/by-nc-sa/2.0/","src":"https://www.flickr.com/photo.gne?id=19712959496"},
+  'fl-skylight-2': {"w":640,"h":427,"cap":"옥상 자리 (2015년)","by":"Hải Trình","lic":"CC BY-NC-SA 2.0","licUrl":"https://creativecommons.org/licenses/by-nc-sa/2.0/","src":"https://www.flickr.com/photo.gne?id=19712958976"},
+  'fl-skylight-3': {"w":640,"h":427,"cap":"옥상 바 (2015년)","by":"Hải Trình","lic":"CC BY-NC-SA 2.0","licUrl":"https://creativecommons.org/licenses/by-nc-sa/2.0/","src":"https://www.flickr.com/photo.gne?id=19551126740"},
+  'fl-thapBa-1': {"w":640,"h":480,"cap":"온천 시설 (2006년)","by":"Herve Maz","lic":"CC BY-NC-SA 2.0","licUrl":"https://creativecommons.org/licenses/by-nc-sa/2.0/","src":"https://www.flickr.com/photo.gne?id=303498382"},
   'cargo-0': {"w":640,"h":480,"cap":"카고 클럽의 바삭한 돼지고기 국수","by":"Mike Hauser","lic":"CC BY 2.0","licUrl":"https://creativecommons.org/licenses/by/2.0/","src":"https://www.flickr.com/photos/35314767@N00/8072323383"},
   'phoHong-0': {"w":640,"h":480,"cap":"포홍 쌀국수 가게 앞","by":"Prince Roy","lic":"CC BY 2.0","licUrl":"https://creativecommons.org/licenses/by/2.0/","src":"https://www.flickr.com/photos/17352537@N00/13528119454"},
   'bana-4': {"w":640,"h":456,"cap":"골든브리지","by":"Ray in Manila","lic":"CC BY 2.0","licUrl":"https://creativecommons.org/licenses/by/2.0","src":"https://commons.wikimedia.org/wiki/File:The_Golden_Bridge,_Ba_Na_Hills,_Vietnam.jpg"},
@@ -226,6 +242,13 @@ export const IMAGES = {
 };
 // 장소별 사진
 export const PHOTOS = {
+  bcc109: ["fl-bcc109-1","fl-bcc109-2","fl-bcc109-3"],
+  congDn: ["fl-congDn-1","fl-congDn-2","fl-congDn-3"],
+  faifo: ["fl-faifo-1","fl-faifo-2","fl-faifo-3"],
+  phoXua: ["fl-phoXua-1","fl-phoXua-2"],
+  khanh: ["fl-khanh-1"],
+  skylight: ["fl-skylight-1","fl-skylight-2","fl-skylight-3"],
+  thapBa: ["fl-thapBa-1"],
   cargo: ["cargo-0"],
   phoHong: ["phoHong-0"],
   bana: ["bana-4","banacable-2","q-bn-1","french-1","banapagoda-4","p-bana-a","p-bana-b","bana-5","french-0","french-2"],
