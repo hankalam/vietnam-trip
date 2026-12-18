@@ -194,17 +194,17 @@ const clock = (m) => `${pad(Math.floor(((m % 1440) + 1440) % 1440 / 60))}:${pad(
 const spend = (n) => n >= 60 ? `${Math.floor(n / 60)}시간${n % 60 ? ` ${n % 60}분` : ''}` : `${n}분`;
 // 하루 일정을 순서대로 훑어 이동 구간과 빠듯한 곳을 계산한다
 function schedule(day) {
-  let last = null, prev = null, from = null; // from: 마지막으로 장소가 있던 항목
+  let last = null, prev = null;
   const nums = new Map(); // 장소마다 번호 하나, 숙소는 '숙'
   return sorted(day).map((it) => {
     const spot = spotOf(it), start = timeOf(it) ? toMin(timeOf(it)) : null;
     const leg = spot && last ? legBetween(last, spot) : null;
     const end = prev?.start == null ? null : prev.start + (prev.it.dur || 0);
     const late = start != null && end != null ? end + (leg?.min ?? 0) - start : 0;
-    const row = { it, spot, start, leg, late: late > 2 ? late : 0, no: '', fromStay: Boolean(leg && from?.stay) };
+    const row = { it, spot, start, leg, late: late > 2 ? late : 0, no: '' };
     if (spot && it.stay) row.no = '숙';
     else if (spot) { const k = coordOf(spot).join(); if (!nums.has(k)) nums.set(k, nums.size + 1); row.no = nums.get(k); }
-    if (spot) { last = spot; from = it; }
+    if (spot) last = spot;
     prev = row;
     return row;
   });
@@ -241,14 +241,12 @@ const check = (x) => common(x[0]) && !chief()
 const phrases = (g, show = () => true) => PHRASES[g].items.map(([ko, vi, say], i) => !show(PHRASES[g].items[i]) ? '' : `<div class="ph"><p><span class="sub">${ko}</span><b lang="vi">${vi}</b><span class="sub">${say}</span></p><button class="say" data-act="speak" data-id="${g}-${i}" aria-label="${ko} 베트남어로 듣기">${icon('sound')}</button></div>`).join('');
 const hot = '<span class="tag hot">시간 미확정</span>';
 
-function itemRow({ it, leg, late, start, no, spot, fromStay }) {
-  // 숙소에서 나서거나 차로 20분 넘게 가는 곳은 시각 밑에 출발 시각을 함께 보인다
-  const go = leg && !leg.walk && start != null && (fromStay || leg.drive + (leg.ride || 0) >= 20) ? `<span class="go"><b>${clock(start - leg.min)}</b> ${fromStay ? '숙소 ' : ''}출발</span>` : '';
+function itemRow({ it, leg, late, start, no, spot }) {
   const cost = costTag(it, [...S.days, ...S.alts].find((d) => d.items.includes(it)));
   const at = placeOf(it), rated = stars(it.stay ? booking(it.stay)?.pid : it.p);
   const p = !it.stay && PL(it.p);
-  return `${leg ? `<li class="leg ${leg.walk ? 'walk' : ''}">${leg.walk ? '걸어서' : '차로'} 약 ${leg.walk ? leg.min : leg.drive}분${leg.ride ? ` + 케이블카 약 ${leg.ride}분` : ''} · ${leg.km < 1 ? Math.round(leg.km * 10) * 100 + 'm' : leg.km.toFixed(1) + 'km'}${start != null ? ` · <b>${clock(start - leg.min)}</b> ${leg.walk ? '출발' : leg.booked ? '예약한 차 타기' : '그랩 부르기'}` : ''}</li>` : ''}
-    <li class="it ${S.done[it.id] ? 'done' : ''}"><span class="t">${esc(timeOf(it) || '미정')}${go}${no ? `<button class="no ${it.stay ? 'home' : ''}" data-act="pin" data-id="${esc(it.id)}" aria-label="${esc(spot?.ko || nameOf(it))} 지도에서 보기">${no}</button>` : ''}</span>
+  return `${leg ? `<li class="leg ${leg.walk ? 'walk' : ''}"><span class="lt">${start != null ? `<b>${clock(start - leg.min)}</b> 출발` : ''}</span><span>${leg.walk ? '걸어서' : '차로'} 약 ${leg.walk ? leg.min : leg.drive}분${leg.ride ? ` + 케이블카 약 ${leg.ride}분` : ''} · ${leg.km < 1 ? Math.round(leg.km * 10) * 100 + 'm' : leg.km.toFixed(1) + 'km'}${leg.walk ? '' : ` · ${leg.booked ? '예약한 차 타기' : '그랩 부르기'}`}</span></li>` : ''}
+    <li class="it ${S.done[it.id] ? 'done' : ''}"><span class="t">${esc(timeOf(it) || '미정')}${no ? `<button class="no ${it.stay ? 'home' : ''}" data-act="pin" data-id="${esc(it.id)}" aria-label="${esc(spot?.ko || nameOf(it))} 지도에서 보기">${no}</button>` : ''}</span>
     <button class="open" data-act="item" data-id="${esc(it.id)}"><b>${esc(nameOf(it))}${dokTag(p)}</b>
     ${p?.badge ? `<span class="badge">${p.badge}</span>` : ''}${p?.desc ? `<span class="desc">${p.desc}</span>` : it.note ? `<span class="desc">${esc(it.note)}</span>` : ''}
     <span class="sub">${tentative(it) ? hot : ''}<span class="tag ${it.walk === 3 ? 'hot' : ''}">${WALK[it.walk] ?? WALK[0]}</span>${it.dur ? `${spend(it.dur)} 머무름` : esc(it.kind)}${it.opts?.length > 1 ? ` · 후보 ${it.opts.length}곳` : ''}</span>
