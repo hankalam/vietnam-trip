@@ -63,7 +63,7 @@ export const PLACES = {
   madameLan: { area: 'dn', cat: 'food', ko: '마담란', vi: 'Madame Lân', addr: '4 Bạch Đằng, Hải Châu, Đà Nẵng', badge: M2, desc: '반쎄오, 분짜 등 베트남 여러 지역 음식을 한자리에서.', tip: '정원 좌석이 넓어 가족 식사에 편합니다. 메뉴가 많아 입맛이 달라도 고르기 쉽습니다.' },
   bepCuon: { area: 'dn', cat: 'food', ko: '벱꾸온', vi: 'Bếp Cuốn', addr: '31-33 Trần Bạch Đằng, Sơn Trà, Đà Nẵng', badge: M2, desc: '쌈과 롤, 반쎄오. 미케비치 근처.', tip: '에어컨과 한국어 메뉴판이 있다고 소개됩니다.' },
   baDuong: { area: 'dn', cat: 'food', ko: '반쎄오 바즈엉', vi: 'Bánh Xèo Bà Dưỡng', addr: '280/23 Hoàng Diệu, Hải Châu, Đà Nẵng', badge: M2, hours: '09:30~21:30', desc: '골목 안쪽의 오래된 반쎄오집. 땅콩 소스가 특징입니다.', tip: '차가 골목 앞까지만 들어갑니다. 조금 걸어야 합니다.' },
-  moc: { area: 'dn', cat: 'food', ko: '목 해산물 식당', vi: 'MỘC Quán Seafood', addr: '26 Tô Hiến Thành, Sơn Trà, Đà Nẵng', badge: M2, desc: '마늘버터 랍스터와 새우.', tip: '인기가 많으니 예약하거나 이른 저녁에 가세요. 무게당 가격을 먼저 확인하세요.' },
+  moc: { area: 'dn', cat: 'food', ko: '목 해산물 식당', vi: 'MỘC Quán Seafood', addr: '26 Tô Hiến Thành, Sơn Trà, Đà Nẵng', badge: M2, dok: '다낭도깨비 카페 회원이면 10% 할인(술 제외). 계산 전에 회원 화면이나 도깨비카드를 보여 주세요. 2026년 후기 기준이라 가서 한 번 더 물어보세요.', desc: '마늘버터 랍스터와 새우.', tip: '인기가 많으니 예약하거나 이른 저녁에 가세요. 무게당 가격을 먼저 확인하세요.' },
   quanNhan: { area: 'dn', cat: 'food', ko: '꽌년 오리죽', vi: 'Quán Nhân', addr: '83 Phan Tứ, Ngũ Hành Sơn, Đà Nẵng', badge: M1, desc: '오리고기와 오리죽.', tip: '많이 걸은 날 속 편한 저녁으로 좋습니다.' },
   anThoi: { area: 'dn', cat: 'food', ko: '안토이', vi: 'Ăn Thôi', addr: '114 Bạch Đằng, Hải Châu, Đà Nẵng', badge: M1, desc: '강변의 베트남 가정식집.', tip: '한시장과 가깝습니다.' },
   congDn: { area: 'dn', cat: 'cafe', ko: '콩카페 한강점', vi: 'Cộng Cà Phê', addr: 'Bạch Đằng, Hải Châu, Đà Nẵng', desc: '코코넛 커피로 유명한 카페. 강이 보입니다.', tip: '사람이 많고 시끄러운 편입니다.' },

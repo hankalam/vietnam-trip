@@ -145,6 +145,7 @@ dialog.full .btn:not(.main),dialog.full button:not(.main){background:#fff;color:
 .desc{display:block;font-size:.95rem}
 .easy{display:block;margin-top:.35rem;padding:.3rem .5rem;border-radius:.4rem;background:var(--soft);font-size:.9rem;line-height:1.45}.easy b{color:var(--got);margin-right:.3rem}
 .badge{display:inline-block;background:var(--sun);color:var(--sun-ink);border-radius:.3rem;padding:0 .45rem;font-size:.8rem;font-weight:600}
+.badge.dok{background:var(--sea);color:var(--sea-ink);margin-left:.3rem}
 .no{display:grid;place-items:center;width:1.5rem;height:1.5rem;margin-top:.3rem;border-radius:50%;background:var(--sea);color:var(--sea-ink);font-style:normal;font-size:.8rem}
 .no.home{background:var(--sun);color:var(--sun-ink)}
 .leg{margin-left:4rem;padding:.35rem 0 .5rem;color:var(--sub);font-size:.88rem}
