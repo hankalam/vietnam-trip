@@ -6,6 +6,7 @@ import { family as share, mine as my } from './share.js';
 import { forecast, forecastAt, loadWeather, marketRate, SPOT_NAME } from './weather.js';
 import { pdf, card, ics, vcf, csv, kml, textOf, saveFile, offlineState, fetchPhotos } from './download.js';
 import { showGoogle, showRoute } from './google.js';
+import { DOK, DOK_HOW, DOK_SAY, DOK_AT, DOK_URL } from './dok.js';
 import { coordOf, legBetween, gate, straightKm, showMap, focusOn, locate } from './map.js';
 
 const KEY = 'vietnam-trip-v2', OLD_KEY = 'vietnam-trip-v1';
@@ -595,7 +596,7 @@ const views = {
   },
 
   more() {
-    const menu = [['share', '가족과 실시간 공유', share.secret() ? '공유하는 중' : '일정과 예약을 함께 보기, 내 PC 연결'], ['book', '예약', '항공, 숙소, 차량, 입장권'], ['sos', '비상 연락처', '가족, 경찰, 병원, 상황별 대처법'], ['talk', '베트남어 회화', '검색하고 소리로 들려주기'], ['kit', '날짜별 챙길 것', '그날 꼭 챙길 것과 유의사항'], ['check', '준비물과 할 일', '출발 전 확인 목록'], ['guide', '여행 안내', '공항, 날씨, 음식, 돈, 건강, 사기 예방'], ['down', '내려받기', '오프라인 준비, 일정표 PDF, 달력, 연락처'], ['backup', '백업', '일정과 기록을 파일로 저장']];
+    const menu = [['share', '가족과 실시간 공유', share.secret() ? '공유하는 중' : '일정과 예약을 함께 보기, 내 PC 연결'], ['book', '예약', '항공, 숙소, 차량, 입장권'], ['sos', '비상 연락처', '가족, 경찰, 병원, 상황별 대처법'], ['talk', '베트남어 회화', '검색하고 소리로 들려주기'], ['kit', '날짜별 챙길 것', '그날 꼭 챙길 것과 유의사항'], ['dok', '도깨비 할인 매장', '다낭·호이안 제휴 식당, 마사지, 기념품'], ['check', '준비물과 할 일', '출발 전 확인 목록'], ['guide', '여행 안내', '공항, 날씨, 음식, 돈, 건강, 사기 예방'], ['down', '내려받기', '오프라인 준비, 일정표 PDF, 달력, 연락처'], ['backup', '백업', '일정과 기록을 파일로 저장']];
     return `${head('더보기')}<div class="menu">${menu.map(([h, a, b]) => `<a href="#${h}"><span><b>${a}</b><span class="sub">${b}</span></span></a>`).join('')}</div>
       <h2>글자 크기</h2><div class="row" role="group" aria-label="글자 크기">${['보통', '크게', '아주 크게'].map((n, i) => `<button class="btn ${S.size === i ? 'main' : ''}" style="flex:1" aria-pressed="${S.size === i}" data-act="size" data-id="${i}">${n}</button>`).join('')}</div>
       <h2>휴대폰에 설치</h2><p><b>아이폰:</b> Safari 공유 버튼 → 홈 화면에 추가</p><p><b>안드로이드:</b> Chrome 메뉴 → 홈 화면에 추가</p><p class="sub" style="margin-top:.4rem">설치한 뒤 홈 화면 아이콘으로 열어 내용을 입력하세요. 아이폰은 Safari에서 입력한 내용이 옮겨지지 않을 수 있습니다.</p><p class="note" id="off" style="margin-top:.8rem">오프라인 준비 상태를 확인하는 중입니다.</p>`;
@@ -606,6 +607,15 @@ const views = {
     const t = today();
     return `${back('날짜별 챙길 것', '그날 꼭 챙길 것과 조심할 것입니다. 여행 중에는 오늘 화면에 그날 것이 나옵니다.')}
       ${DAYS.filter((d) => DAY_KIT[d.date]).map((d) => `<h2 id="kit-${d.date}">${label(d.date)}${d.date === t ? ' <span class="tag now">오늘</span>' : ''}</h2><p class="sub">${esc(d.city)} · ${esc(d.title)}</p>${kitCard(d.date)}`).join('')}`;
+  },
+
+  // 다낭도깨비 카페 제휴 매장 (도깨비카드 할인)
+  dok() {
+    return `${back('도깨비 할인 매장', '다낭도깨비 카페 제휴 매장입니다. 도깨비카드나 카페 쿠폰을 보여 주면 할인됩니다.')}
+      <section class="card kitcard"><h3>할인 받는 법</h3><ul class="kit">${DOK_HOW.map((x) => `<li>${x}</li>`).join('')}</ul>
+      <h3>이렇게 말하세요</h3>${DOK_SAY.map(([k, v]) => `<p class="dsay"><span class="sub">${esc(k)}</span><b lang="vi">${esc(v)}</b></p>`).join('')}</section>
+      ${DOK.map(([t, list]) => `<details class="dgroup"><summary>${esc(t)} <span class="sub">${list.length}곳</span></summary><ul class="dlist">${list.map(([n, desc, at, h, off]) => `<li><b>${esc(n)}</b> <span class="badge dok">${esc(off)}</span><span class="desc">${esc(desc)} · ${esc(at)}</span><span class="sub">${esc(h)}</span></li>`).join('')}</ul></details>`).join('')}
+      <p class="sub" style="margin-top:1rem">다낭도깨비 카페 글을 ${DOK_AT}에 옮겨 적었습니다. 제휴 매장은 자주 바뀌니 가기 전에 <a href="${DOK_URL}" target="_blank" rel="noopener">카페 글</a>에서 다시 확인하세요.</p>`;
   },
 
   sos() {
@@ -1021,7 +1031,7 @@ const acts = {
     const [d, it] = findItem(id); if (!it) return;
     const p = placeOf(it);
     open(`<p class="sub">${label(d.date)} ${esc(timeOf(it))}</p><h2 id="sheet-title">${esc(nameOf(it))}</h2><p><span class="tag">${esc(it.kind)}</span><span class="tag">${WALK[it.walk] ?? WALK[0]}</span>${it.dur ? `<span class="tag">${spend(it.dur)}</span>` : ''}${tentative(it) ? hot : ''}</p>${((c) => c ? `<p class="rated">${c}</p>` : '')(costTag(it, d))}${rateLine(it.stay ? booking(it.stay)?.pid : it.p)}
-      ${it.note ? `<p style="margin-top:.7rem">${esc(it.note)}</p>` : ''}${it.easy ? `<p class="easy"><b>힘들면</b> ${esc(it.easy)}</p>` : ''}${p?.dok ? `<p class="easy"><b>도깨비 할인</b> ${esc(p.dok)}</p>` : ''}${gallery(itemPhotos(it))}${p ? googleSlot : ''}${p?.id ? facts(p) : ''}${p ? `<p class="sub" lang="vi" style="margin-top:.5rem">${esc([p.vi, p.addr].filter(Boolean).join(', '))}</p>` : ''}
+      ${it.note ? `<p style="margin-top:.7rem">${esc(it.note)}</p>` : ''}${it.easy ? `<p class="easy"><b>힘들면</b> ${esc(it.easy)}</p>` : ''}${p?.dok ? `<p class="easy"><b>도깨비 할인</b> ${esc(p.dok)} <a href="#dok">제휴 매장 전체</a></p>` : ''}${gallery(itemPhotos(it))}${p ? googleSlot : ''}${p?.id ? facts(p) : ''}${p ? `<p class="sub" lang="vi" style="margin-top:.5rem">${esc([p.vi, p.addr].filter(Boolean).join(', '))}</p>` : ''}
       ${it.stay && !p ? '<p class="note" style="margin-top:.7rem">숙소를 정하면 지도와 택시 카드가 생깁니다.</p>' : ''}
       <div class="row">${placeButtons(p, it.id)}<button class="grow" data-act="editItem" data-id="${esc(it.id)}">수정·날짜 이동</button><button class="grow" data-act="ask" data-id="i:${esc(it.id)}">AI에게 물어보기</button><button class="grow" data-act="close">닫기</button></div>
       ${it.opts?.length > 1 ? `<h3 style="margin-top:1.4rem">다른 추천으로 바꾸기</h3>${it.opts.filter((o) => o !== it.p && PL(o)).map((o) => `<button class="pl" data-act="pick2" data-id="${esc(it.id)}|${o}"><i class="dot ${PLACES[o].cat}">${GLYPH[PLACES[o].cat]}</i><span><b>${PLACES[o].ko}</b>${PLACES[o].badge ? `<span class="badge">${PLACES[o].badge}</span>` : ''}${dokTag(PLACES[o])}${stars(o, false)}<span class="desc">${PLACES[o].desc}</span></span></button>`).join('')}` : ''}`);
@@ -1034,7 +1044,7 @@ const acts = {
   locate: () => locate(() => toast('위치를 찾지 못했습니다. 휴대폰의 위치 권한을 확인하세요.')),
   place(id) {
     const p = PL(id), stay = p.area === 'nt' ? 'h2' : 'h1';
-    open(`<p class="sub">${AREAS[p.area]} · ${PLACE_CATS[p.cat]} · ${fromStay(p)}</p><h2 id="sheet-title">${p.ko}</h2>${p.badge ? `<p><span class="badge">${p.badge}</span></p>` : ''}${p.dok ? `<p class="easy"><b>도깨비 할인</b> ${esc(p.dok)}</p>` : ''}${rateLine(id)}${placeCost(id) ? `<p class="rated">${placeCost(id)}${FEE[TICKET[id] ?? id] ? `<br><span class="sub">${FEE[TICKET[id] ?? id].note}</span>` : ''}</p>` : ''}
+    open(`<p class="sub">${AREAS[p.area]} · ${PLACE_CATS[p.cat]} · ${fromStay(p)}</p><h2 id="sheet-title">${p.ko}</h2>${p.badge ? `<p><span class="badge">${p.badge}</span></p>` : ''}${p.dok ? `<p class="easy"><b>도깨비 할인</b> ${esc(p.dok)} <a href="#dok">제휴 매장 전체</a></p>` : ''}${rateLine(id)}${placeCost(id) ? `<p class="rated">${placeCost(id)}${FEE[TICKET[id] ?? id] ? `<br><span class="sub">${FEE[TICKET[id] ?? id].note}</span>` : ''}</p>` : ''}
       ${visitsOf(id).map((v) => `<button class="when" data-act="goDay" data-id="${v.date}"><span><b>${esc(v.text)}</b>${v.title ? `<br>${esc(v.title)}` : ''}</span><span>그날 일정 보기</span></button>`).join('') || `<p class="sub">${esc(maybeOf(id).map((v) => v.text).join(', ') || '아직 일정에 없습니다.')}</p>`}${gallery(photosOf(id))}${googleSlot}${facts(p)}<p class="sub" lang="vi" style="margin-top:.5rem">${esc(p.vi)}, ${esc(p.addr)}</p>
       <div class="row">${p.cat === 'stay' ? `<button class="btn main grow" data-act="setStay" data-id="${stay}|${id}">우리 숙소로 정하기</button>` : `<button class="btn main grow" data-act="addPlace" data-id="${id}">일정에 추가</button>`}${placeButtons(p, 'p:' + id)}<button class="grow" data-act="zoom" data-id="${id}">지도에서 크게 보기</button><button class="grow" data-act="ask" data-id="p:${id}">AI에게 물어보기</button><button class="grow" data-act="close">닫기</button></div>`);
     fillGoogle(p);
