@@ -27,7 +27,8 @@ export function legBetween(a, b) {
   // 호이안 구시가 안에는 차가 다니지 않는다
   if (direct <= (inHoian(a) && inHoian(b) ? 1.1 : 0.7)) return { walk: true, min: Math.max(2, Math.round(direct / 3 * 60)), km: direct };
   const booked = BOOKED.has(a.id) || BOOKED.has(b.id) || inHoian(a) !== inHoian(b), wait = booked ? BOARD : GRAB_WAIT;
-  return { walk: false, min: min + wait, drive: min, wait, booked, km };
+  const ride = b.ride && a.id !== b.id ? b.ride : 0; // 산 위로 올라가는 케이블카
+  return { walk: false, min: min + wait + ride, drive: min, wait, ride, booked, km };
 }
 
 const decode = (a) => { const out = []; let y = 0, x = 0; for (let i = 0; i < a.length; i += 2) { y += a[i]; x += a[i + 1]; out.push([y / 1e5, x / 1e5]); } return out; };
