@@ -1,4 +1,4 @@
-import { CHECKED_AT, DAYS, PLAN_B, UPDATE, SWAP, TUNE, LATE, PAST, BOOKINGS, CHECKS, LEAD, CHECK_WORDS, FORBIDDEN, PHRASES, PHRASE_WORDS, CONTACTS, SITUATIONS, SUGGEST, FEES, MEALS, TICKET, HOSPITALS, GUIDE } from './data.js';
+import { CHECKED_AT, DAYS, PLAN_B, UPDATE, SWAP, TUNE, LATE, CHECKED, PAST, BOOKINGS, CHECKS, LEAD, CHECK_WORDS, FORBIDDEN, PHRASES, PHRASE_WORDS, CONTACTS, SITUATIONS, SUGGEST, FEES, MEALS, TICKET, HOSPITALS, GUIDE } from './data.js';
 import { GOOGLE_NAME, PLACES, PLACE_CATS, AREAS } from './places.js';
 import { IMAGES, PHOTOS, NEAR, ITEM_PHOTOS } from './photos.js';
 import { RATING, RATED_AT, REVIEW } from './rating.js';
@@ -80,6 +80,7 @@ const party = (s) => {
   if (!(s.plan >= 3)) swap(s, SWAP, 3);
   if (!(s.plan >= 4)) swap(s, TUNE, 4);
   if (!(s.plan >= 5)) swap(s, LATE, 5);
+  if (!(s.plan >= 6)) swap(s, CHECKED, 6);
   for (const x of s.days.flatMap((d) => d.items)) {
     if (GONE[x.p]) x.p = GONE[x.p];
     if (x.opts) x.opts = [...new Set(x.opts.map((o) => GONE[o] ?? o))];
