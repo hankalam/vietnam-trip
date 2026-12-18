@@ -137,6 +137,7 @@ dialog.full .btn:not(.main),dialog.full button:not(.main){background:#fff;color:
 .when b{font-size:1.1rem}
 .sight{--c:#0b5f73}.park{--c:#a3246e}.food{--c:#b23a1e}.cafe{--c:#7a4a21}.snack{--c:#9a5b00}.money{--c:#0f6b4f}.spa{--c:#6a4a9c}.shop{--c:#3c6b1f}.stay{--c:#1f4f9c}
 .chips{display:flex;gap:.4rem;overflow-x:auto;margin:0 -1rem .5rem;padding:.2rem 1rem;scrollbar-width:none}
+@media (hover:hover) and (pointer:fine){.chips{flex-wrap:wrap;overflow-x:visible}}
 .chips button{flex:none;min-height:2.6rem;border-radius:2rem;padding:.3rem .95rem}
 .chips .on{background:var(--sea);border-color:var(--sea);color:var(--sea-ink)}
 .pl{all:unset;box-sizing:border-box;display:grid;grid-template-columns:2.2rem 1fr;gap:.75rem;width:100%;padding:.85rem 0;border-top:1px solid var(--line);cursor:pointer}
