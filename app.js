@@ -1,4 +1,4 @@
-import { CHECKED_AT, DAYS, PLAN_B, UPDATE, SWAP, TUNE, LATE, CHECKED, CHECKED2, EASY, EASY2, DOKOPT, DOKOPT2, PAST, BOOKINGS, CHECKS, LEAD, CHECK_WORDS, FORBIDDEN, PHRASES, PHRASE_WORDS, CONTACTS, SITUATIONS, SUGGEST, FEES, MEALS, TICKET, HOSPITALS, GUIDE, DAY_KIT } from './data.js';
+import { CHECKED_AT, DAYS, PLAN_B, UPDATE, SWAP, TUNE, LATE, CHECKED, CHECKED2, EASY, EASY2, DOKOPT, DOKOPT2, LATER, PAST, BOOKINGS, CHECKS, LEAD, CHECK_WORDS, FORBIDDEN, PHRASES, PHRASE_WORDS, CONTACTS, SITUATIONS, SUGGEST, FEES, MEALS, TICKET, HOSPITALS, GUIDE, DAY_KIT } from './data.js';
 import { GOOGLE_NAME, PLACES, PLACE_CATS, AREAS } from './places.js';
 import { IMAGES, PHOTOS, NEAR, ITEM_PHOTOS } from './photos.js';
 import { RATING, RATED_AT, REVIEW } from './rating.js';
@@ -87,6 +87,7 @@ const party = (s) => {
   if (!(s.plan >= 9)) swap(s, EASY2, 9);
   if (!(s.plan >= 10)) swap(s, DOKOPT, 10);
   if (!(s.plan >= 11)) swap(s, DOKOPT2, 11);
+  if (!(s.plan >= 12)) swap(s, LATER, 12);
   for (const x of s.days.flatMap((d) => d.items)) {
     if (GONE[x.p]) x.p = GONE[x.p];
     if (x.opts) x.opts = [...new Set(x.opts.map((o) => GONE[o] ?? o))];
@@ -500,7 +501,7 @@ const ICONS = {
 };
 const icon = (k) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
 const bitOf = (x) => x.kind === '항공' ? 'plane' : x.stay && x.kind !== '식사' ? 'bed' : x.kind === '이동' ? 'car' : x.kind === '식사' ? (PLACES[x.p]?.cat === 'cafe' ? 'cafe' : 'food') : { spa: 'spa', shop: 'shop' }[PLACES[x.p]?.cat] ?? (x.kind === '쇼핑' ? 'shop' : 'sight');
-const COVER = { '2027-01-21': 'icn', '2027-01-22': 'dragon', '2027-01-23': 'bana', '2027-01-24': 'boat', '2027-01-25': 'cham', '2027-01-26': 'ponagar', '2027-01-27': 'vinwonders', '2027-01-28': 'yangBay', '2027-01-29': 'honchong', '2027-01-30': 'icn' };
+const COVER = { '2027-01-21': 'icn', '2027-01-22': 'dragon', '2027-01-23': 'bana', '2027-01-24': 'boat', '2027-01-25': 'cham', '2027-01-26': 'ponagar', '2027-01-27': 'vinwonders', '2027-01-28': 'damMarket', '2027-01-29': 'honchong', '2027-01-30': 'icn' };
 // 그날 가는 곳의 실제 사진. 대표로 정한 곳이 일정에서 빠졌으면 다른 곳에서 고른다
 function dayPhoto(d) {
   const real = (p) => (PHOTOS[p] ?? []).find((n) => !IMAGES[n].ex), here = d.items.filter((x) => !x.stay).map((x) => x.p), c = COVER[d.date];
