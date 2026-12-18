@@ -301,7 +301,7 @@ function tomorrow(t) {
   return it ? `<h2>내일 미리 보기</h2><section class="card"><h3>${esc(d.title)}</h3><p>첫 일정은 <b>${esc(timeOf(it))}</b> ${esc(nameOf(it))}입니다.</p>${weather(d)}<p style="margin-top:.7rem"><button data-act="goDay" data-id="${d.date}">내일 일정 보기</button></p></section>${DAY_KIT[d.date] ? `<h2>내일 챙길 것과 유의사항</h2>${kitCard(d.date)}` : ''}` : '';
 }
 // 그날 꼭 챙길 것과 유의사항
-const kitList = (t, list) => list?.length ? `<h3>${t}</h3><ul class="kit">${list.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+const kitList = (t, list) => list?.length ? `<h3>${t}</h3><ul class="kit">${[...list].sort((x, y) => (y[0] === '!') - (x[0] === '!')).map((x) => x[0] === '!' ? `<li class="key"><span class="must">꼭</span>${esc(x.slice(1))}</li>` : `<li>${esc(x)}</li>`).join('')}</ul>` : '';
 const kitCard = (date) => DAY_KIT[date] ? `<section class="card kitcard">${kitList('챙길 것', DAY_KIT[date].bring)}${kitList('유의사항', DAY_KIT[date].care)}</section>` : '';
 const spentOn = (date) => S.expenses.filter((e) => e.date === date).reduce((a, e) => a + inWon(e), 0);
 
