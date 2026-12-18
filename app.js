@@ -167,7 +167,7 @@ const shown = () => ((tab ?? (S.use[selected] ? 'b' : 'a')) === 'b' && dayB(sele
 const findItem = (id) => { for (const d of [...S.days, ...S.alts]) { const it = d.items.find((x) => x.id === id); if (it) return [d, it]; } return []; };
 
 // ---------- 장소와 돈 ----------
-const dokTag = (p) => p?.dok ? '<span class="badge dok">도깨비 할인</span>' : '';
+const dokTag = (p) => p?.dok ? `<span class="badge dok">도깨비 ${(p.dok.match(/\d+(?:~\d+)?%/) || ['할인'])[0]}</span>` : '';
 const PL = (id) => Object.hasOwn(PLACES, id ?? '') ? { id, ...PLACES[id] } : null;
 const isLL = (v) => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite);
 function placeOf(it) {
