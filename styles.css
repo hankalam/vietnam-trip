@@ -230,3 +230,4 @@ button.no{position:relative;min-height:0;padding:0;border:0;font-weight:700;curs
 .dgroup summary{font-weight:700}.dlist{list-style:none}.dlist li{padding:.75rem 0;border-top:1px solid var(--line)}.dlist .desc,.dlist .sub{display:block}
 .photolink{margin:.8rem 0}.photolink .btn{width:100%}.photolink .sub{display:block;margin-top:.3rem}
 
+.paddr{margin-top:.5rem}.paddr b{color:var(--ink);margin-right:.3rem}

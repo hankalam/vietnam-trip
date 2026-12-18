@@ -2,7 +2,7 @@ import { CHECKED_AT, DAYS, PLAN_B, UPDATE, SWAP, TUNE, LATE, CHECKED, CHECKED2, 
 import { GOOGLE_NAME, PLACES, PLACE_CATS, AREAS } from './places.js';
 import { IMAGES, PHOTOS, NEAR, ITEM_PHOTOS } from './photos.js';
 import { RATING, RATED_AT, REVIEW } from './rating.js';
-import { MENU, MENU_AT, MENU_SRC } from './menu.js';
+import { MENU } from './menu.js';
 import { family as share, mine as my } from './share.js';
 import { forecast, forecastAt, loadWeather, marketRate, SPOT_NAME } from './weather.js';
 import { pdf, card, ics, vcf, csv, kml, textOf, saveFile, offlineState, fetchPhotos } from './download.js';
@@ -994,7 +994,9 @@ const ATM_TIPS = `<section class="mtips"><h3>ATM 쓸 때 알아둘 것</h3><ul c
 const dishPic = (ko, n) => { const f = IMAGES[n]; return `<figure class="dpic"><button class="zoom" data-act="photo" aria-label="${esc(ko)} 예시 사진 크게 보기"><img src="img/${n}.webp" width="${f.w}" height="${f.h}" alt="${esc(f.cap)}" loading="lazy"></button><figcaption class="vh"><b>${esc(ko)}: ${esc(f.cap)}이며 이 가게 사진이 아닙니다.</b>${!mustCredit(f) ? '' : `<br>사진: <a href="${esc(f.src)}" target="_blank" rel="noopener">${esc(f.by)}</a>, <a href="${esc(f.licUrl)}" target="_blank" rel="noopener">${esc(f.lic)}</a>`}</figcaption></figure>`; };
 // CC BY 사진은 목록 아래에 촬영자와 조건을 보이게 적는다
 const dishCredit = (l) => { const c = [...new Set(l.map((m) => m[3]).filter((n) => n && mustCredit(IMAGES[n])))]; return c.length ? `<p class="sub credit">예시 사진: ${c.map((n) => `${esc(IMAGES[n].cap.replace(' 예시 사진', ''))} <a href="${esc(IMAGES[n].src)}" target="_blank" rel="noopener">${esc(IMAGES[n].by)}</a>, <a href="${esc(IMAGES[n].licUrl)}" target="_blank" rel="noopener">${esc(IMAGES[n].lic)}</a>`).join(' · ')}</p>` : ''; };
-const menuOf = (p) => !MENU[p.id] ? '' : `<section class="dishes"><h3>추천 메뉴</h3><p class="sub">한국 사람 입맛에 잘 맞는다는 후기가 많은 메뉴입니다. 주문할 때 아래 베트남어·영어 이름을 직원에게 보여 주세요.</p><ul>${MENU[p.id].map(([ko, vi, why, pic]) => `<li class="${pic ? '' : 'np'}">${pic ? dishPic(ko, pic) : ''}<div><b>${esc(ko)}</b><span class="mvi" lang="vi">${esc(vi)}</span>${why ? `<span class="why">${esc(why)}</span>` : ''}</div></li>`).join('')}</ul>${dishCredit(MENU[p.id])}<p class="sub">${MENU_AT} 웹에서 조사하고 한 번 더 확인했습니다. 메뉴와 가격은 바뀔 수 있습니다. 사진은 이 가게 사진이 아니라 같은 요리의 예시입니다.${MENU_SRC[p.id] ? ` <a href="${esc(MENU_SRC[p.id])}" target="_blank" rel="noopener">확인한 자료</a>` : ''}</p></section>`;
+// 상세 창 아래 현지 이름과 주소: 기사님께 보여 줄 때도 무엇인지 알 수 있게 이름표를 붙인다
+const addrLine = (p) => p && (p.vi || p.addr) ? `<p class="sub paddr"><b>${p.addr ? '주소' : '현지 이름'}</b> <span lang="vi">${esc([p.vi, p.addr].filter(Boolean).join(', '))}</span></p>` : '';
+const menuOf = (p) => !MENU[p.id] ? '' : `<section class="dishes"><h3>추천 메뉴</h3><p class="sub">한국 사람 입맛에 잘 맞는다는 후기가 많은 메뉴입니다. 주문할 때 아래 베트남어·영어 이름을 직원에게 보여 주세요.</p><ul>${MENU[p.id].map(([ko, vi, why, pic]) => `<li class="${pic ? '' : 'np'}">${pic ? dishPic(ko, pic) : ''}<div><b>${esc(ko)}</b><span class="mvi" lang="vi">${esc(vi)}</span>${why ? `<span class="why">${esc(why)}</span>` : ''}</div></li>`).join('')}</ul>${dishCredit(MENU[p.id])}</section>`;
 const facts = (p) => `<p style="margin-top:.7rem">${p.desc ?? ''}</p>${p.tip ? `<p class="note" style="margin-top:.7rem"><b>부모님과 갈 때:</b> ${p.tip}</p>` : ''}${p.hours || p.price || p.shows ? `<dl class="facts">${p.hours ? `<dt>영업시간</dt><dd>${p.hours}</dd>` : ''}${p.price ? `<dt>가격</dt><dd>${p.price}</dd>` : ''}${p.shows ? `<dt>공연</dt><dd>${p.shows}</dd>` : ''}</dl>` : ''}${p.cat === 'money' ? (p.badge === 'ATM' ? ATM_TIPS : MONEY_TIPS) : ''}${menuOf(p)}`;
 
 // 받침에 맞춰 '로/으로'를 붙인다
@@ -1067,7 +1069,7 @@ const acts = {
     const [d, it] = findItem(id); if (!it) return;
     const p = placeOf(it);
     open(`<p class="sub">${label(d.date)} ${esc(timeOf(it))}</p><h2 id="sheet-title">${esc(nameOf(it))}</h2><p><span class="tag">${esc(it.kind)}</span><span class="tag">${WALK[it.walk] ?? WALK[0]}</span>${it.dur ? `<span class="tag">${spend(it.dur)}</span>` : ''}${tentative(it) ? hot : ''}</p>${((c) => c ? `<p class="rated">${c}</p>` : '')(costTag(it, d))}${rateLine(it.stay ? booking(it.stay)?.pid : it.p)}
-      ${it.note ? `<p style="margin-top:.7rem">${esc(it.note)}</p>` : ''}${it.easy ? `<p class="easy"><b>힘들면</b> ${esc(it.easy)}</p>` : ''}${p?.dok ? `<p class="easy"><b>도깨비 할인</b> ${esc(p.dok)} <a href="#dok">제휴 매장 전체</a></p>` : ''}${gallery(itemPhotos(it))}${photoLink(p, itemPhotos(it).length)}${p ? googleSlot : ''}${p?.id ? facts(p) : ''}${p ? `<p class="sub" lang="vi" style="margin-top:.5rem">${esc([p.vi, p.addr].filter(Boolean).join(', '))}</p>` : ''}
+      ${it.note ? `<p style="margin-top:.7rem">${esc(it.note)}</p>` : ''}${it.easy ? `<p class="easy"><b>힘들면</b> ${esc(it.easy)}</p>` : ''}${p?.dok ? `<p class="easy"><b>도깨비 할인</b> ${esc(p.dok)} <a href="#dok">제휴 매장 전체</a></p>` : ''}${gallery(itemPhotos(it))}${photoLink(p, itemPhotos(it).length)}${p ? googleSlot : ''}${p?.id ? facts(p) : ''}${addrLine(p)}
       ${it.stay && !p ? '<p class="note" style="margin-top:.7rem">숙소를 정하면 지도와 택시 카드가 생깁니다.</p>' : ''}
       <div class="row">${placeButtons(p, it.id)}<button class="grow" data-act="editItem" data-id="${esc(it.id)}">수정·날짜 이동</button><button class="grow" data-act="ask" data-id="i:${esc(it.id)}">AI에게 물어보기</button><button class="grow" data-act="close">닫기</button></div>
       ${it.opts?.length > 1 ? `<h3 style="margin-top:1.4rem">다른 추천으로 바꾸기</h3>${it.opts.filter((o) => o !== it.p && PL(o)).map((o) => pickBtn(it, o)).join('')}` : ''}${it.opts && p ? ((l) => l.length ? `<details class="more"><summary>같은 지역 다른 ${CAT_NAME[p.cat] ?? '곳'} ${l.length}곳</summary>${l.map((o) => pickBtn(it, o)).join('')}</details>` : '')(sameKind(it, p)) : ''}`);
@@ -1081,7 +1083,7 @@ const acts = {
   place(id) {
     const p = PL(id), stay = p.area === 'nt' ? 'h2' : 'h1';
     open(`<p class="sub">${AREAS[p.area]} · ${PLACE_CATS[p.cat]} · ${fromStay(p)}</p><h2 id="sheet-title">${p.ko}</h2>${p.badge ? `<p><span class="badge">${p.badge}</span></p>` : ''}${p.dok ? `<p class="easy"><b>도깨비 할인</b> ${esc(p.dok)} <a href="#dok">제휴 매장 전체</a></p>` : ''}${rateLine(id)}${placeCost(id) ? `<p class="rated">${placeCost(id)}${FEE[TICKET[id] ?? id] ? `<br><span class="sub">${FEE[TICKET[id] ?? id].note}</span>` : ''}</p>` : ''}
-      ${visitsOf(id).map((v) => `<button class="when" data-act="goDay" data-id="${v.date}"><span><b>${esc(v.text)}</b>${v.title ? `<br>${esc(v.title)}` : ''}</span><span>그날 일정 보기</span></button>`).join('') || `<p class="sub">${esc(maybeOf(id).map((v) => v.text).join(', ') || '아직 일정에 없습니다.')}</p>`}${gallery(photosOf(id))}${photoLink(p, photosOf(id).length)}${googleSlot}${facts(p)}<p class="sub" lang="vi" style="margin-top:.5rem">${esc(p.vi)}, ${esc(p.addr)}</p>
+      ${visitsOf(id).map((v) => `<button class="when" data-act="goDay" data-id="${v.date}"><span><b>${esc(v.text)}</b>${v.title ? `<br>${esc(v.title)}` : ''}</span><span>그날 일정 보기</span></button>`).join('') || `<p class="sub">${esc(maybeOf(id).map((v) => v.text).join(', ') || '아직 일정에 없습니다.')}</p>`}${gallery(photosOf(id))}${photoLink(p, photosOf(id).length)}${googleSlot}${facts(p)}${addrLine(p)}
       <div class="row">${p.cat === 'stay' ? `<button class="btn main grow" data-act="setStay" data-id="${stay}|${id}">우리 숙소로 정하기</button>` : `<button class="btn main grow" data-act="addPlace" data-id="${id}">일정에 추가</button>`}${placeButtons(p, 'p:' + id)}<button class="grow" data-act="zoom" data-id="${id}">지도에서 크게 보기</button><button class="grow" data-act="ask" data-id="p:${id}">AI에게 물어보기</button><button class="grow" data-act="close">닫기</button></div>`);
     fillGoogle(p);
   },
